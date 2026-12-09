@@ -34,6 +34,9 @@ if [[ -z "${NOTION_API_KEY:-}" && -f "$HOME/.bashrc" ]]; then
   unset _notion_line
 fi
 
+# 회의일 없이 start를 실행할 때의 기본 회의일(로컬 요일 기준)이 호출자 환경이나 .env의 TZ에 흔들리지 않게 고정한다.
+export TZ=Asia/Seoul
+
 case "${1:-}" in
   start|publish)
     exec bash "$ROOT/scripts/run-with-lock.sh" "$ROOT/out/report-run.lock" node "$ROOT/scripts/weekly-draft.js" "$@"
