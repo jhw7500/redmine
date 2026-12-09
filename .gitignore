@@ -1,6 +1,5 @@
 .env
 out/
-local/
 
 # 세션 핸드오프 체크포인트 — 크래시·compact 대비 로컬 보호막.
 # 영구 기록은 Notion 이 맡는다 (PR #70 에서 저장소 비보관으로 결정).
@@ -13,3 +12,6 @@ HANDOFF.*.md
 .vscode/
 .context/
 .worktrees/
+
+# 공개 저장소에 둘 수 없는 로컬 전용 모듈 (예: local/pim-cpu-comparison.js)
+local/
