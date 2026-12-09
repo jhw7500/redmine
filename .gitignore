@@ -12,3 +12,6 @@ HANDOFF.*.md
 .vscode/
 .context/
 .worktrees/
+
+# 공개 저장소에 둘 수 없는 로컬 전용 모듈 (예: local/pim-cpu-comparison.js)
+local/
