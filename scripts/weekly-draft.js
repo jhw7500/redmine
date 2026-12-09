@@ -6,12 +6,14 @@ const { loadConfig } = require("../lib/config");
 const store = require("../lib/weekly-draft-store");
 const { scoreSections, renderScore } = require("../lib/weekly-draft-score");
 const { writeTextAtomic } = require("../lib/report-artifact");
+const { prepareEval } = require("../lib/weekly-draft-eval");
 
 const USAGE = [
   "사용법: node scripts/weekly-draft.js <명령> [회의일] [옵션]",
   "  status",
   "  seed <회의일> --final <경로> [--snapshot <경로>]",
   "  score <회의일> --candidate <경로> [--sources <경로>...] [--out <경로>]",
+  "  eval-prepare <회의일>",
 ].join("\n");
 
 class UsageError extends Error {}
@@ -51,6 +53,11 @@ function parseArgs(argv) {
     const { positional } = parseOptions(rest, []);
     if (positional.length) throw new UsageError("status는 인자를 받지 않는다");
     return { command };
+  }
+  if (command === "eval-prepare") {
+    const { positional } = parseOptions(rest, []);
+    if (positional.length !== 1) throw new UsageError("eval-prepare에는 회의일이 하나 필요하다");
+    return { command, meetingDate: store.assertMeetingDate(positional[0]) };
   }
   if (command === "seed" || command === "score") {
     const allowed = command === "seed" ? ["--final", "--snapshot"] : ["--candidate", "--sources", "--out"];
@@ -95,6 +102,13 @@ function runScore(outputDir, args, io) {
   return 0;
 }
 
+function runEvalPrepare(outputDir, args, io) {
+  const guidePath = path.resolve(__dirname, "../docs/weekly-report-writing-guide.md");
+  const { dir } = prepareEval(outputDir, args.meetingDate, { guidePath });
+  io.stdout.write(`${dir}\n`);
+  return 0;
+}
+
 async function main(argv, io = { stdout: process.stdout, stderr: process.stderr }) {
   let args;
   try {
@@ -110,6 +124,7 @@ async function main(argv, io = { stdout: process.stdout, stderr: process.stderr 
     const outputDir = loadConfig().env.outputDir;
     if (args.command === "status") return runStatus(outputDir, io);
     if (args.command === "seed") return runSeed(outputDir, args, io);
+    if (args.command === "eval-prepare") return runEvalPrepare(outputDir, args, io);
     return runScore(outputDir, args, io);
   } catch (error) {
     io.stderr.write(`${error.code ? `[${error.code}] ` : ""}${error.message}\n`);
