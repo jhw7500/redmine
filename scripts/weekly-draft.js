@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 주간보고 초안 보조 명령 — status / seed / score
+// 주간보고 초안 보조 명령 — status / seed / score / eval-prepare / check
 const fs = require("node:fs");
 const path = require("node:path");
 const { loadConfig } = require("../lib/config");
@@ -7,6 +7,7 @@ const store = require("../lib/weekly-draft-store");
 const { scoreSections, renderScore } = require("../lib/weekly-draft-score");
 const { writeTextAtomic } = require("../lib/report-artifact");
 const { prepareEval } = require("../lib/weekly-draft-eval");
+const { runCheck } = require("../lib/weekly-draft-check");
 
 const USAGE = [
   "사용법: node scripts/weekly-draft.js <명령> [회의일] [옵션]",
@@ -14,6 +15,7 @@ const USAGE = [
   "  seed <회의일> --final <경로> [--snapshot <경로>]",
   "  score <회의일> --candidate <경로> [--sources <경로>...] [--out <경로>]",
   "  eval-prepare <회의일>",
+  "  check <회의일>",
 ].join("\n");
 
 class UsageError extends Error {}
@@ -54,9 +56,9 @@ function parseArgs(argv) {
     if (positional.length) throw new UsageError("status는 인자를 받지 않는다");
     return { command };
   }
-  if (command === "eval-prepare") {
+  if (command === "eval-prepare" || command === "check") {
     const { positional } = parseOptions(rest, []);
-    if (positional.length !== 1) throw new UsageError("eval-prepare에는 회의일이 하나 필요하다");
+    if (positional.length !== 1) throw new UsageError(`${command}에는 회의일이 하나 필요하다`);
     return { command, meetingDate: store.assertMeetingDate(positional[0]) };
   }
   if (command === "seed" || command === "score") {
@@ -109,6 +111,12 @@ function runEvalPrepare(outputDir, args, io) {
   return 0;
 }
 
+function runCheckCommand(outputDir, args, io) {
+  const { checkPath } = runCheck(outputDir, args.meetingDate);
+  io.stdout.write(fs.readFileSync(checkPath, "utf8"));
+  return 0;
+}
+
 async function main(argv, io = { stdout: process.stdout, stderr: process.stderr }) {
   let args;
   try {
@@ -125,6 +133,7 @@ async function main(argv, io = { stdout: process.stdout, stderr: process.stderr 
     if (args.command === "status") return runStatus(outputDir, io);
     if (args.command === "seed") return runSeed(outputDir, args, io);
     if (args.command === "eval-prepare") return runEvalPrepare(outputDir, args, io);
+    if (args.command === "check") return runCheckCommand(outputDir, args, io);
     return runScore(outputDir, args, io);
   } catch (error) {
     io.stderr.write(`${error.code ? `[${error.code}] ` : ""}${error.message}\n`);
