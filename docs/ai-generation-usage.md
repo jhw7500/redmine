@@ -277,11 +277,24 @@ AI-enabled generate의 `prompt-input.json`에는 다음 실행 증거가 기록�
 
 `repo-config.json`의 `reportFilter.teamReport.enabled=true`이면 pair의 회의용 summary만 팀 독자용으로 생성한다. 상세 depth2·depth3와 Slack 상세 근거는 기존 원문 선택 방식 유지.
 
-먼저 `freeform`·`project`로 각 프로젝트의 결과를 합성하고 판정·수치는 사실 표식으로
-보존한다. 부분 또는 최종 검증과 요약 품질 검사에서 탈락하면 같은 봉인 스냅샷으로
+아래 보호 근거가 없으면 먼저 `freeform`·`project`로 각 프로젝트의 결과를 합성하고
+판정·수치는 사실 표식으로 보존한다. 부분 또는 최종 검증과 요약 품질 검사에서 탈락하면 같은 봉인 스냅샷으로
 `source_selection`·`whole`을 한 번 시도한다. 보고서 참조가 원문 선택을 요구하면 바로
 대체 경로를 사용한다. AI 제공자 오류가 나면 보존 상세본을 확인하며, 선택한 시도의 증거가
 변경되면 게시보다 복구가 우선이다.
+
+봉인 스냅샷을 현재 render version으로 컴파일한 팀 요약 근거에 요약이 빠뜨리면 안 되는
+보호 근거가 있으면 `freeform`을 건너뛰고 처음부터 `source_selection`·`whole`을 한 번
+시도한다(로그 `[summary] using source_selection for required source evidence`). 보호
+근거는 PIM·Wireless Lan 프로젝트의 패키지 이름이 확인된 릴리즈와 버전이 확인된 변경 기록,
+패킷 수 전후가 있는 큐 변경 기록, 영상·사진 캡처 CPU 비교 실측이다. 한 프로젝트에 적합한
+후보가 없어 컴파일이 실패해도 다른 프로젝트에 보호 근거가 있으면 이 경로를 쓴다. AI
+선택이 보호 근거를 빠뜨리면 코드가 선택을 보정하고, 보정할 수 없으면
+`SOURCE_SELECTION_FALLBACK=1`일 때 결정적 대체 선택이 그 근거를 넣는다. 그래도 빠지거나
+이 시도가 다른 이유로 실패하면 `freeform`으로 다시 시도하지 않고 summary를 실패로
+기록한다(`generationMethod: source_selection`, `freeformFailure` 없음). 기존 summary
+실패와 같이 경고 알림을 보내고, 복구가 필요한 실패가 아니면 `auto` 게시는 통과한
+depth2 → depth3 순으로 보존 보고서를 고른다.
 
 `teamReport.selectionProfile: "team_summary_v1"`은 대체 경로를 지정한다. 이 경로는
 `source_selection`·`whole`로 AI를 한 번 호출해 근거 묶음의 ID·고정 테마·순서·강조 여부를
