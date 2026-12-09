@@ -64,7 +64,7 @@ node scripts/weekly-draft.js status              # out/weekly/INDEX.md
   - `MODE=update` (`run-update-env.sh`) — Redmine 위키 게시 + 발표노트 Redmine 이슈 생성
   - `MODE=weekly-publish` (`run-weekly-publish-env.sh`), `MODE=weekly-pair-publish` (`run-weekly-pair-env.sh publish`) — Redmine 위키 게시
   - `MODE=weekly-pair-send` (`run-weekly-pair-env.sh send`) — Slack 전송
-  - `./run-weekly-draft-env.sh publish <회의일>` — Redmine 위키 게시. 작성자가 게시를 명시하기 전에는 실행하지 않으며 승인 질문에 `y`를 대신 넣지 않는다
+  - `./run-weekly-draft-env.sh publish <회의일>` — Redmine 위키 게시. 미리보기(`n` 입력)는 언제든 실행해 작성자에게 보여 주고, 작성자가 그 미리보기를 보고 게시를 지시하기 전에는 `y`를 넣지 않는다
   - `--dry-run` 없는 `node lib/notion-issue-publisher.js` — Redmine 이슈 생성
   - `DRY_RUN=1` 없는 `run-scaffold-month.sh` / `node scaffold-month.js` — Redmine 위키 페이지·시작 페이지 인덱스 PUT. **`FORCE=1`은 이미 있는 페이지를 덮어써 기존 내용이 소실된다**
   - `MODE=prune PRUNE_APPLY=1` — `out/` run 산출물 실제 삭제 (로컬이지만 되돌릴 수 없음)
