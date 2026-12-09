@@ -352,6 +352,9 @@ audience·강조 기준을 run·generation·prompt-input에 함께 결속한다.
 
 `MODE=weekly-pair-publish`의 `auto`는 검증에 실패한 주도 멈추지 않고 가능한 보고서를 게시하고, 위키 하단에 검토 블록을 붙인다. 같은 검증 실패라도 `MODE=update`는 기존대로 차단한다.
 
+`WIKI_URL`의 페이지 제목이 날짜로 시작하면 그 날짜는 pair의 회의 날짜와 같아야 한다.
+날짜가 다르면 위키 요청 전에 `WIKI_MEETING_DATE_MISMATCH`로 중단한다.
+
 **게시 순서** (`lib/weekly-report-pair.js` `publishWeeklyPair`)
 
 1. 새 팀 pair는 통과한 summary → 통과한 depth2 → 통과한 depth3 순으로 고른다.
