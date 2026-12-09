@@ -8,6 +8,7 @@ const { scoreSections, renderScore } = require("../lib/weekly-draft-score");
 const { writeTextAtomic } = require("../lib/report-artifact");
 const { prepareEval } = require("../lib/weekly-draft-eval");
 const { runCheck } = require("../lib/weekly-draft-check");
+const { publishApproved } = require("../lib/weekly-draft-publish");
 const { startWeek, formatStartGuide, defaultMeetingDate } = require("../lib/weekly-draft-start");
 
 const USAGE = [
@@ -18,6 +19,7 @@ const USAGE = [
   "  score <회의일> --candidate <경로> [--sources <경로>...] [--out <경로>]",
   "  eval-prepare <회의일>",
   "  check <회의일>",
+  "  publish <회의일> [--provider codex|claude]",
 ].join("\n");
 
 class UsageError extends Error {}
@@ -68,6 +70,13 @@ function parseArgs(argv) {
     const { positional } = parseOptions(rest, []);
     if (positional.length !== 1) throw new UsageError(`${command}에는 회의일이 하나 필요하다`);
     return { command, meetingDate: store.assertMeetingDate(positional[0]) };
+  }
+  if (command === "publish") {
+    const { options, positional } = parseOptions(rest, ["--provider"]);
+    if (positional.length !== 1) throw new UsageError("publish에는 회의일이 하나 필요하다");
+    const provider = single(options, "provider") || "claude";
+    if (provider !== "codex" && provider !== "claude") throw new UsageError(`--provider는 codex 또는 claude만 받는다: ${provider}`);
+    return { command, meetingDate: store.assertMeetingDate(positional[0]), provider };
   }
   if (command === "seed" || command === "score") {
     const allowed = command === "seed" ? ["--final", "--snapshot"] : ["--candidate", "--sources", "--out"];
@@ -139,6 +148,25 @@ async function runStart(config, args, io) {
   return 0;
 }
 
+async function runPublish(config, args, io) {
+  // 입력 없는 실행은 update 안의 질문이 끝나지 않은 채 이벤트 루프가 비어 종료된다.
+  // await 뒤의 코드는 실행되지 않으므로 beforeExit에서 잡는다.
+  let settled = false;
+  process.once("beforeExit", () => {
+    if (settled) return;
+    io.stderr.write("승인 입력을 받지 못해 게시하지 않았다. 터미널에서 직접 실행해 y를 입력하거나, 작성자가 게시를 지시한 뒤 y를 표준 입력으로 넣는다.\n");
+    process.exitCode = 3;
+  });
+  const result = await publishApproved(config, args.meetingDate, { provider: args.provider });
+  settled = true;
+  if (result.status === "published") {
+    io.stdout.write(`게시했다: 위키 버전 ${result.wikiVersion}, 최종본 ${result.finalPath}\n`);
+    return 0;
+  }
+  io.stderr.write("게시하지 않았다 (승인하지 않았거나 바뀐 내용이 없다).\n");
+  return 3;
+}
+
 async function main(argv, io = { stdout: process.stdout, stderr: process.stderr }) {
   let args;
   try {
@@ -154,6 +182,7 @@ async function main(argv, io = { stdout: process.stdout, stderr: process.stderr 
     const config = loadConfig();
     const outputDir = config.env.outputDir;
     if (args.command === "start") return await runStart(config, args, io);
+    if (args.command === "publish") return await runPublish(config, args, io);
     if (args.command === "status") return runStatus(outputDir, io);
     if (args.command === "seed") return runSeed(outputDir, args, io);
     if (args.command === "eval-prepare") return runEvalPrepare(outputDir, args, io);
