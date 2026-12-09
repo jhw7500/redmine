@@ -20,6 +20,7 @@ git 커밋/PR·Notion KB·세션 요약을 수집 → AI로 보고서 초안 생
 | `templates/` | 섹션/페이지 Markdown 템플릿 |
 | `docs/` | `superpowers/specs/`·`superpowers/plans/`(설계·계획), `01-plan`~`04-report`(산출물) |
 | `out/` | 생성 산출물·run 스냅샷·`cron.log`. git 비추적 |
+| `run-weekly-draft-env.sh`, `scripts/weekly-draft.js`, `lib/weekly-draft-*.js` | 화요일 초안 + 작성자 승인 게시. 절차는 `docs/weekly-draft-procedure.md`, 산출물은 `out/weekly/<회의일>/`, 현황은 `out/weekly/INDEX.md` |
 
 ## 실행 / 검증 명령 (저장소 루트에서)
 
@@ -46,6 +47,12 @@ node lib/notion-issue-publisher.js --page <notionPageId> --dry-run
 
 # 월간 회의 페이지 스캐폴딩. 기본이 실제 PUT이며 DRY_RUN=1이 미리보기(opt-in)
 DRY_RUN=1 TARGET_MONTH=YYYY-MM ./run-scaffold-month.sh
+
+# 화요일 초안 + 승인 게시. 절차는 docs/weekly-draft-procedure.md
+./run-weekly-draft-env.sh start [회의일]          # 수집 → out/weekly/<회의일>/snapshot.json (서버 쓰기 없음)
+node scripts/weekly-draft.js check <회의일>       # 점검 → check.md (표시만)
+node scripts/weekly-draft.js status              # out/weekly/INDEX.md
+./run-weekly-draft-env.sh publish <회의일>        # 승인 질문에 y를 답하면 Redmine 위키 게시 + 발표노트 Redmine 이슈 생성 (서버 쓰기)
 ```
 
 - `package.json`은 없다. `npm test`를 가정하지 말고 위 `node --test`를 쓴다.
@@ -57,13 +64,15 @@ DRY_RUN=1 TARGET_MONTH=YYYY-MM ./run-scaffold-month.sh
   - `MODE=update` (`run-update-env.sh`) — Redmine 위키 게시 + 발표노트 Redmine 이슈 생성
   - `MODE=weekly-publish` (`run-weekly-publish-env.sh`), `MODE=weekly-pair-publish` (`run-weekly-pair-env.sh publish`) — Redmine 위키 게시
   - `MODE=weekly-pair-send` (`run-weekly-pair-env.sh send`) — Slack 전송
+  - `./run-weekly-draft-env.sh publish <회의일>` — Redmine 위키 게시 + 발표노트 Redmine 이슈 생성(`MODE=update`와 같은 흐름). 미리보기(`n` 입력)는 언제든 실행해 작성자에게 보여 주고, 작성자가 그 미리보기를 보고 게시를 지시하기 전에는 `y`를 넣지 않는다
   - `--dry-run` 없는 `node lib/notion-issue-publisher.js` — Redmine 이슈 생성
   - `DRY_RUN=1` 없는 `run-scaffold-month.sh` / `node scaffold-month.js` — Redmine 위키 페이지·시작 페이지 인덱스 PUT. **`FORCE=1`은 이미 있는 페이지를 덮어써 기존 내용이 소실된다**
   - `MODE=prune PRUNE_APPLY=1` — `out/` run 산출물 실제 삭제 (로컬이지만 되돌릴 수 없음)
 - "서버 쓰기 없음"의 범위: `MODE=generate`(및 `weekly-prepare`/`weekly-pair-prepare`)는 Redmine에 게시하지 않지만, ① AI/source-selection 생성 경로(v2)는 `PRUNE_APPLY`와 **무관하게** 보존기간(`RUN_ARTIFACT_RETENTION_DAYS`, 기본 90일)이 지난 terminal run을 `out/`에서 자동 삭제하고, ② 래퍼가 실패하면 설정된 Telegram/Slack 알림을 원격 전송한다.
 - `.env`(`REDMINE_API_KEY`, `NOTION_API_KEY` 등)는 커밋 금지. 로그·예시·이슈 본문에 값을 옮기지 않는다.
 - `out/`은 지우거나 재생성하기 전에 내용을 본다.
-- cron이 같은 래퍼(수요일 주간 pair prepare→publish→send, 매월 1일 scaffold)를 돌린다. 래퍼·`repo-config.json`·`.env` 키를 바꾸면 다음 cron 실행에 영향이 있음을 보고에 명시하고, 잠금(`out/report-run.lock`, 충돌 시 exit 75)이 걸린 시간대에는 수동 실행을 피한다.
+- 이 저장소는 공개 저장소다. 실제 보고서 문장·측정값·고객 관련 문장을 추적 파일(문서, 테스트, fixture)에 넣지 않는다. 실제 자료는 `out/` 아래에만 둔다.
+- cron이 같은 래퍼(수요일 주간 pair prepare→send, 매월 1일 scaffold. 수요일 publish auto는 2026-12-09부터 crontab에서 꺼져 있다)를 돌린다. 래퍼·`repo-config.json`·`.env` 키를 바꾸면 다음 cron 실행에 영향이 있음을 보고에 명시하고, 잠금(`out/report-run.lock`, 충돌 시 exit 75)이 걸린 시간대에는 수동 실행을 피한다.
 
 ## PR / 리뷰 워크플로
 
@@ -98,7 +107,7 @@ DRY_RUN=1 TARGET_MONTH=YYYY-MM ./run-scaffold-month.sh
 
 ## 발표노트 → Redmine 작업(Issue) 자동 등록
 
-Notion KB 항목의 `tags`에 **`발표노트`** 를 붙이면, 주간 보고 게시(update)에서 해당 노트가
+Notion KB 항목의 `tags`에 **`발표노트`** 를 붙이면, 주간 보고 게시(update, 또는 `./run-weekly-draft-env.sh publish`에서 `y` 승인 뒤)에서 해당 노트가
 Redmine `advance-development-team` 프로젝트의 **작업(Issue)**으로 자동 등록되고, 조현우 섹션 말미
 `**발표노트(상세)**` 블록에 `#이슈번호`로 링크된다.
 
