@@ -52,7 +52,7 @@ DRY_RUN=1 TARGET_MONTH=YYYY-MM ./run-scaffold-month.sh
 ./run-weekly-draft-env.sh start [회의일]          # 수집 → out/weekly/<회의일>/snapshot.json (서버 쓰기 없음)
 node scripts/weekly-draft.js check <회의일>       # 점검 → check.md (표시만)
 node scripts/weekly-draft.js status              # out/weekly/INDEX.md
-./run-weekly-draft-env.sh publish <회의일>        # 승인 질문에 y를 답하면 Redmine 위키 게시 (서버 쓰기)
+./run-weekly-draft-env.sh publish <회의일>        # 승인 질문에 y를 답하면 Redmine 위키 게시 + 발표노트 Redmine 이슈 생성 (서버 쓰기)
 ```
 
 - `package.json`은 없다. `npm test`를 가정하지 말고 위 `node --test`를 쓴다.
@@ -64,7 +64,7 @@ node scripts/weekly-draft.js status              # out/weekly/INDEX.md
   - `MODE=update` (`run-update-env.sh`) — Redmine 위키 게시 + 발표노트 Redmine 이슈 생성
   - `MODE=weekly-publish` (`run-weekly-publish-env.sh`), `MODE=weekly-pair-publish` (`run-weekly-pair-env.sh publish`) — Redmine 위키 게시
   - `MODE=weekly-pair-send` (`run-weekly-pair-env.sh send`) — Slack 전송
-  - `./run-weekly-draft-env.sh publish <회의일>` — Redmine 위키 게시. 미리보기(`n` 입력)는 언제든 실행해 작성자에게 보여 주고, 작성자가 그 미리보기를 보고 게시를 지시하기 전에는 `y`를 넣지 않는다
+  - `./run-weekly-draft-env.sh publish <회의일>` — Redmine 위키 게시 + 발표노트 Redmine 이슈 생성(`MODE=update`와 같은 흐름). 미리보기(`n` 입력)는 언제든 실행해 작성자에게 보여 주고, 작성자가 그 미리보기를 보고 게시를 지시하기 전에는 `y`를 넣지 않는다
   - `--dry-run` 없는 `node lib/notion-issue-publisher.js` — Redmine 이슈 생성
   - `DRY_RUN=1` 없는 `run-scaffold-month.sh` / `node scaffold-month.js` — Redmine 위키 페이지·시작 페이지 인덱스 PUT. **`FORCE=1`은 이미 있는 페이지를 덮어써 기존 내용이 소실된다**
   - `MODE=prune PRUNE_APPLY=1` — `out/` run 산출물 실제 삭제 (로컬이지만 되돌릴 수 없음)
@@ -107,7 +107,7 @@ node scripts/weekly-draft.js status              # out/weekly/INDEX.md
 
 ## 발표노트 → Redmine 작업(Issue) 자동 등록
 
-Notion KB 항목의 `tags`에 **`발표노트`** 를 붙이면, 주간 보고 게시(update)에서 해당 노트가
+Notion KB 항목의 `tags`에 **`발표노트`** 를 붙이면, 주간 보고 게시(update, 또는 `./run-weekly-draft-env.sh publish`에서 `y` 승인 뒤)에서 해당 노트가
 Redmine `advance-development-team` 프로젝트의 **작업(Issue)**으로 자동 등록되고, 조현우 섹션 말미
 `**발표노트(상세)**` 블록에 `#이슈번호`로 링크된다.
 

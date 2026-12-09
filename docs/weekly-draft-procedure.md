@@ -17,6 +17,10 @@ Claude Code와 Codex가 함께 읽는다. 작성자가 이번 주 초안을 요�
 다시 수집할 때는 `--refresh`를 붙인다.
 다시 수집한 뒤에는 `new-since-last.md`의 줄만 추가 후보로 본다.
 
+게시는 끝까지 수집된(`status: sealed`) `snapshot.json`이 있어야 한다.
+처음 수집이 끝까지 되지 않으면 `snapshot.json`이 덜 된 상태로 남는다. 원인을 고친 뒤 `--refresh`로 다시 수집한다.
+다시 수집이 끝까지 되지 않으면 기존 `snapshot.json`은 그대로 남고, 덜 된 결과는 `snapshot-refresh-failed.json`에 남는다.
+
 ## 3. 읽을 것
 
 `start`가 출력한 안내문에 적힌 경로를 읽는다.
@@ -84,6 +88,14 @@ node scripts/weekly-draft.js check <회의일>
 초안에 미해결·미완료·보류·TODO 류 문구를 넣을 때는 `AGENTS.md`의 "미해결 / 미완료" 절을 따른다.
 git 로그를 대조하고 as-of 날짜를 붙인다.
 
+`publish`는 기존 수요일 게시(`MODE=update`)와 같은 검사를 위키 요청 전에 한다. 미리보기도 같다.
+아래 줄이 있으면 `WEEKLY_PUBLISH_NOT_READY`로 멈춘다.
+
+- 기준일이 없는 미해결 문구
+- 기준일 뒤 git에 해결 흔적이 있는 문구 (해결됐으면 완료 항목으로 옮긴다)
+- pickaxe로 확인할 코드 심볼이 없는 문구
+- `repo-config.json`의 저장소를 확인할 수 없는 문구
+
 ## 10. 게시
 
 게시 전에 항상 미리보기를 먼저 실행한다. 언제든 실행해도 된다.
@@ -104,6 +116,23 @@ printf 'y\n' | ./run-weekly-draft-env.sh publish <회의일> --provider <codex|c
 
 작성자가 터미널에서 직접 실행해 `y`를 입력해도 된다.
 미리보기를 보여 주기 전이나 작성자의 지시 없이 `y`를 넣지 않는다.
+
+`y`를 넣으면 위키 게시와 함께 보고 기간의 `발표노트` 태그 노트를 Redmine 작업으로 등록하고, 섹션 끝 `**발표노트(상세)**` 블록에 링크한다.
+`PRESENTATION_NOTE_MODE`(기본 `tagged`)가 `off`이면 등록하지 않는다. 등록할 노트가 있으면 `NOTION_API_KEY`가 필요하다.
+게시가 끝나면 `발표완료` 태그 노트의 작업을 닫는다.
+
+게시 전에 멈추는 경우와 할 일은 아래와 같다. 위키와 작업에는 아무것도 쓰지 않은 상태다.
+
+| 코드 | 뜻 | 할 일 |
+|---|---|---|
+| `WEEKLY_SNAPSHOT_MISSING` | 주 폴더에 수집 스냅샷이 없다 | `start`로 수집한다 |
+| `WEEKLY_SNAPSHOT_NOT_SEALED`, `WEEKLY_SNAPSHOT_INVALID` | 스냅샷이 끝까지 수집되지 않았거나 읽을 수 없다 | `start --refresh`로 다시 수집한다 |
+| `WEEKLY_PUBLISH_NOT_READY` | 9절의 미해결 문구 검사에 걸렸다 | 메시지에 나온 줄을 고친다 |
+| `WEEKLY_DRAFT_HEADER`, `WEEKLY_DRAFT_SIGNATURE` | 머리줄이 맞지 않거나 서명 줄이 있다 | 그 줄을 고치거나 지운다 |
+| `WEEKLY_RECORD_INVALID` | 주 폴더의 `record.json`을 읽을 수 없다 | 작성자에게 알린다 |
+
+`WEEKLY_PUBLISH_UNVERIFIED`는 다르다. 위키나 발표노트 작업에 이미 써졌을 수 있다.
+다시 실행하지 않는다. 위키 페이지와 작업을 직접 확인하고 작성자에게 알린다.
 
 ## 11. 끝난 뒤
 
