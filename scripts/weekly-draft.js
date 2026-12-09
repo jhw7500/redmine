@@ -1,0 +1,124 @@
+#!/usr/bin/env node
+// 주간보고 초안 보조 명령 — status / seed / score
+const fs = require("node:fs");
+const path = require("node:path");
+const { loadConfig } = require("../lib/config");
+const store = require("../lib/weekly-draft-store");
+const { scoreSections, renderScore } = require("../lib/weekly-draft-score");
+const { writeTextAtomic } = require("../lib/report-artifact");
+
+const USAGE = [
+  "사용법: node scripts/weekly-draft.js <명령> [회의일] [옵션]",
+  "  status",
+  "  seed <회의일> --final <경로> [--snapshot <경로>]",
+  "  score <회의일> --candidate <경로> [--sources <경로>...] [--out <경로>]",
+].join("\n");
+
+class UsageError extends Error {}
+
+// 옵션 파서: --이름 값... 형태. 값이 여러 개인 옵션은 다음 --까지 모은다.
+function parseOptions(args, allowed) {
+  const options = {};
+  const positional = [];
+  let current = null;
+  for (const arg of args) {
+    if (arg.startsWith("--")) {
+      if (!allowed.includes(arg)) throw new UsageError(`알 수 없는 옵션: ${arg}`);
+      current = arg.slice(2);
+      options[current] = options[current] || [];
+    } else if (current) {
+      options[current].push(arg);
+    } else {
+      positional.push(arg);
+    }
+  }
+  return { options, positional };
+}
+
+function single(options, name, required) {
+  const values = options[name];
+  if (!values || values.length === 0) {
+    if (required) throw new UsageError(`--${name} 값이 필요하다`);
+    return undefined;
+  }
+  if (values.length > 1) throw new UsageError(`--${name}은 값 하나만 받는다`);
+  return values[0];
+}
+
+function parseArgs(argv) {
+  const [command, ...rest] = argv;
+  if (command === "status") {
+    const { positional } = parseOptions(rest, []);
+    if (positional.length) throw new UsageError("status는 인자를 받지 않는다");
+    return { command };
+  }
+  if (command === "seed" || command === "score") {
+    const allowed = command === "seed" ? ["--final", "--snapshot"] : ["--candidate", "--sources", "--out"];
+    const { options, positional } = parseOptions(rest, allowed);
+    if (positional.length !== 1) throw new UsageError(`${command}에는 회의일이 하나 필요하다`);
+    const meetingDate = store.assertMeetingDate(positional[0]);
+    if (command === "seed") {
+      return { command, meetingDate, finalPath: single(options, "final", true), snapshotPath: single(options, "snapshot") };
+    }
+    const sources = options.sources;
+    if (options.sources && sources.length === 0) throw new UsageError("--sources 값이 필요하다");
+    return { command, meetingDate, candidatePath: single(options, "candidate", true), sources, outPath: single(options, "out") };
+  }
+  throw new UsageError(command ? `알 수 없는 명령: ${command}` : "명령이 필요하다");
+}
+
+function runStatus(outputDir, io) {
+  store.writeIndex(outputDir);
+  io.stdout.write(store.renderIndex(outputDir));
+  return 0;
+}
+
+function runSeed(outputDir, args, io) {
+  const result = store.seedWeek(outputDir, args.meetingDate, { finalPath: path.resolve(args.finalPath), snapshotPath: args.snapshotPath && path.resolve(args.snapshotPath) });
+  store.writeIndex(outputDir);
+  io.stdout.write(result.seeded ? `${args.meetingDate} 최종본을 이관했다\n` : `${args.meetingDate} 최종본이 이미 있어 그대로 둔다\n`);
+  return 0;
+}
+
+function runScore(outputDir, args, io) {
+  const finalFile = store.weekFile(outputDir, args.meetingDate, "final");
+  if (!fs.existsSync(finalFile)) {
+    io.stderr.write(`${args.meetingDate}의 final.md가 없다: ${finalFile}\n`);
+    return 1;
+  }
+  const target = fs.readFileSync(finalFile, "utf8");
+  const candidate = fs.readFileSync(args.candidatePath, "utf8");
+  const sourceTexts = args.sources ? args.sources.map((p) => fs.readFileSync(p, "utf8")) : null;
+  const text = renderScore(scoreSections(target, candidate, sourceTexts));
+  if (args.outPath) writeTextAtomic(args.outPath, text);
+  io.stdout.write(text);
+  return 0;
+}
+
+async function main(argv, io = { stdout: process.stdout, stderr: process.stderr }) {
+  let args;
+  try {
+    args = parseArgs(argv);
+  } catch (error) {
+    if (error instanceof UsageError || error.code === "WEEKLY_DATE_INVALID") {
+      io.stderr.write(`${error.message}\n${USAGE}\n`);
+      return 64;
+    }
+    throw error;
+  }
+  try {
+    const outputDir = loadConfig().env.outputDir;
+    if (args.command === "status") return runStatus(outputDir, io);
+    if (args.command === "seed") return runSeed(outputDir, args, io);
+    return runScore(outputDir, args, io);
+  } catch (error) {
+    io.stderr.write(`${error.code ? `[${error.code}] ` : ""}${error.message}\n`);
+    return 1;
+  }
+}
+
+if (require.main === module) {
+  main(process.argv.slice(2)).then((code) => { process.exitCode = code; });
+}
+
+module.exports = { main };
