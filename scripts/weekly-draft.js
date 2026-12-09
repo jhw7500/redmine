@@ -157,8 +157,12 @@ async function runPublish(config, args, io) {
     io.stderr.write("승인 입력을 받지 못해 게시하지 않았다. 터미널에서 직접 실행해 y를 입력하거나, 작성자가 게시를 지시한 뒤 y를 표준 입력으로 넣는다.\n");
     process.exitCode = 3;
   });
-  const result = await publishApproved(config, args.meetingDate, { provider: args.provider });
-  settled = true;
+  let result;
+  try {
+    result = await publishApproved(config, args.meetingDate, { provider: args.provider });
+  } finally {
+    settled = true;   // 반환하든 던지든 update가 끝난 것이므로 beforeExit 처리기를 무장 해제한다
+  }
   if (result.status === "published") {
     io.stdout.write(`게시했다: 위키 버전 ${result.wikiVersion}, 최종본 ${result.finalPath}\n`);
     return 0;
