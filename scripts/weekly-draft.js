@@ -8,10 +8,12 @@ const { scoreSections, renderScore } = require("../lib/weekly-draft-score");
 const { writeTextAtomic } = require("../lib/report-artifact");
 const { prepareEval } = require("../lib/weekly-draft-eval");
 const { runCheck } = require("../lib/weekly-draft-check");
+const { startWeek, formatStartGuide, defaultMeetingDate } = require("../lib/weekly-draft-start");
 
 const USAGE = [
   "사용법: node scripts/weekly-draft.js <명령> [회의일] [옵션]",
   "  status",
+  "  start [회의일] [--refresh]",
   "  seed <회의일> --final <경로> [--snapshot <경로>]",
   "  score <회의일> --candidate <경로> [--sources <경로>...] [--out <경로>]",
   "  eval-prepare <회의일>",
@@ -55,6 +57,12 @@ function parseArgs(argv) {
     const { positional } = parseOptions(rest, []);
     if (positional.length) throw new UsageError("status는 인자를 받지 않는다");
     return { command };
+  }
+  if (command === "start") {
+    const refresh = rest.includes("--refresh");
+    const { positional } = parseOptions(rest.filter((a) => a !== "--refresh"), []);
+    if (positional.length > 1) throw new UsageError("start에는 회의일이 하나까지만 받는다");
+    return { command, meetingDate: positional.length ? store.assertMeetingDate(positional[0]) : defaultMeetingDate(), refresh };
   }
   if (command === "eval-prepare" || command === "check") {
     const { positional } = parseOptions(rest, []);
@@ -117,6 +125,20 @@ function runCheckCommand(outputDir, args, io) {
   return 0;
 }
 
+async function runStart(config, args, io) {
+  try {
+    await startWeek(config, args.meetingDate, { refresh: args.refresh });
+  } catch (error) {
+    if (error.code === "WEEKLY_SNAPSHOT_EXISTS") {
+      io.stderr.write("이미 수집한 스냅샷이 있다. 새로 수집하려면 --refresh를 붙인다.\n");
+      return 1;
+    }
+    throw error;
+  }
+  io.stdout.write(formatStartGuide(config.env.outputDir, args.meetingDate));
+  return 0;
+}
+
 async function main(argv, io = { stdout: process.stdout, stderr: process.stderr }) {
   let args;
   try {
@@ -129,7 +151,9 @@ async function main(argv, io = { stdout: process.stdout, stderr: process.stderr 
     throw error;
   }
   try {
-    const outputDir = loadConfig().env.outputDir;
+    const config = loadConfig();
+    const outputDir = config.env.outputDir;
+    if (args.command === "start") return await runStart(config, args, io);
     if (args.command === "status") return runStatus(outputDir, io);
     if (args.command === "seed") return runSeed(outputDir, args, io);
     if (args.command === "eval-prepare") return runEvalPrepare(outputDir, args, io);
