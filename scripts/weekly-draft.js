@@ -8,14 +8,18 @@ const { scoreSections, renderScore } = require("../lib/weekly-draft-score");
 const { writeTextAtomic } = require("../lib/report-artifact");
 const { prepareEval } = require("../lib/weekly-draft-eval");
 const { runCheck } = require("../lib/weekly-draft-check");
+const { publishApproved } = require("../lib/weekly-draft-publish");
+const { startWeek, formatStartGuide, defaultMeetingDate } = require("../lib/weekly-draft-start");
 
 const USAGE = [
   "사용법: node scripts/weekly-draft.js <명령> [회의일] [옵션]",
   "  status",
+  "  start [회의일] [--refresh]",
   "  seed <회의일> --final <경로> [--snapshot <경로>]",
   "  score <회의일> --candidate <경로> [--sources <경로>...] [--out <경로>]",
   "  eval-prepare <회의일>",
   "  check <회의일>",
+  "  publish <회의일> [--provider codex|claude]",
 ].join("\n");
 
 class UsageError extends Error {}
@@ -56,10 +60,23 @@ function parseArgs(argv) {
     if (positional.length) throw new UsageError("status는 인자를 받지 않는다");
     return { command };
   }
+  if (command === "start") {
+    const refresh = rest.includes("--refresh");
+    const { positional } = parseOptions(rest.filter((a) => a !== "--refresh"), []);
+    if (positional.length > 1) throw new UsageError("start에는 회의일이 하나까지만 받는다");
+    return { command, meetingDate: positional.length ? store.assertMeetingDate(positional[0]) : defaultMeetingDate(), refresh };
+  }
   if (command === "eval-prepare" || command === "check") {
     const { positional } = parseOptions(rest, []);
     if (positional.length !== 1) throw new UsageError(`${command}에는 회의일이 하나 필요하다`);
     return { command, meetingDate: store.assertMeetingDate(positional[0]) };
+  }
+  if (command === "publish") {
+    const { options, positional } = parseOptions(rest, ["--provider"]);
+    if (positional.length !== 1) throw new UsageError("publish에는 회의일이 하나 필요하다");
+    const provider = single(options, "provider") || "claude";
+    if (provider !== "codex" && provider !== "claude") throw new UsageError(`--provider는 codex 또는 claude만 받는다: ${provider}`);
+    return { command, meetingDate: store.assertMeetingDate(positional[0]), provider };
   }
   if (command === "seed" || command === "score") {
     const allowed = command === "seed" ? ["--final", "--snapshot"] : ["--candidate", "--sources", "--out"];
@@ -117,6 +134,43 @@ function runCheckCommand(outputDir, args, io) {
   return 0;
 }
 
+async function runStart(config, args, io) {
+  try {
+    await startWeek(config, args.meetingDate, { refresh: args.refresh });
+  } catch (error) {
+    if (error.code === "WEEKLY_SNAPSHOT_EXISTS") {
+      io.stderr.write("이미 수집한 스냅샷이 있다. 새로 수집하려면 --refresh를 붙인다.\n");
+      return 1;
+    }
+    throw error;
+  }
+  io.stdout.write(formatStartGuide(config.env.outputDir, args.meetingDate));
+  return 0;
+}
+
+async function runPublish(config, args, io) {
+  // 입력 없는 실행은 update 안의 질문이 끝나지 않은 채 이벤트 루프가 비어 종료된다.
+  // await 뒤의 코드는 실행되지 않으므로 beforeExit에서 잡는다.
+  let settled = false;
+  process.once("beforeExit", () => {
+    if (settled) return;
+    io.stderr.write("승인 입력을 받지 못해 게시하지 않았다. 터미널에서 직접 실행해 y를 입력하거나, 작성자가 게시를 지시한 뒤 y를 표준 입력으로 넣는다.\n");
+    process.exitCode = 3;
+  });
+  let result;
+  try {
+    result = await publishApproved(config, args.meetingDate, { provider: args.provider });
+  } finally {
+    settled = true;   // 반환하든 던지든 update가 끝난 것이므로 beforeExit 처리기를 무장 해제한다
+  }
+  if (result.status === "published") {
+    io.stdout.write(`게시했다: 위키 버전 ${result.wikiVersion}, 최종본 ${result.finalPath}\n`);
+    return 0;
+  }
+  io.stderr.write("게시하지 않았다 (승인하지 않았거나 바뀐 내용이 없다).\n");
+  return 3;
+}
+
 async function main(argv, io = { stdout: process.stdout, stderr: process.stderr }) {
   let args;
   try {
@@ -129,7 +183,10 @@ async function main(argv, io = { stdout: process.stdout, stderr: process.stderr 
     throw error;
   }
   try {
-    const outputDir = loadConfig().env.outputDir;
+    const config = loadConfig();
+    const outputDir = config.env.outputDir;
+    if (args.command === "start") return await runStart(config, args, io);
+    if (args.command === "publish") return await runPublish(config, args, io);
     if (args.command === "status") return runStatus(outputDir, io);
     if (args.command === "seed") return runSeed(outputDir, args, io);
     if (args.command === "eval-prepare") return runEvalPrepare(outputDir, args, io);
