@@ -64,7 +64,7 @@ Notes
 - `WIKI_URL` can be the normal wiki page URL or the `/edit?section=...` URL.
 - If `WIKI_URL` is not set, the script targets the next Wednesday based on local time.
 - 자동 수집 범위는 매주 수요일 06:00 KST를 경계로 나눈다(지난 수요일 06:00부터 이번 수요일 05:59:59까지).
-  GitHub merged 시각 비교도 실행 호스트의 timezone과 관계없이 같은 KST 경계를 사용한다.
+  Git 커밋과 GitHub PR 병합 시각은 실행 환경의 시간대와 관계없이 같은 KST 경계를 사용한다.
 - Workflow 요약은 핵심 항목만 출력하며, 한글에서도 'workflow'를 그대로 사용합니다.
 - `GITHUB_TOKEN`이 있으면 merged PR과 명시적으로 연결된 Issue를 조회해
   `Change Evidence Contract v1`의 목적·변경·검증 근거를 commit보다 우선 사용합니다.
