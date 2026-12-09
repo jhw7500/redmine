@@ -64,7 +64,7 @@ node scripts/weekly-draft.js status              # out/weekly/INDEX.md
   - `MODE=update` (`run-update-env.sh`) — Redmine 위키 게시 + 발표노트 Redmine 이슈 생성
   - `MODE=weekly-publish` (`run-weekly-publish-env.sh`), `MODE=weekly-pair-publish` (`run-weekly-pair-env.sh publish`) — Redmine 위키 게시
   - `MODE=weekly-pair-send` (`run-weekly-pair-env.sh send`) — Slack 전송
-  - `./run-weekly-draft-env.sh publish <회의일>` — Redmine 위키 게시 + 발표노트 Redmine 이슈 생성(`MODE=update`와 같은 흐름). 미리보기(`n` 입력)는 언제든 실행해 작성자에게 보여 주고, 작성자가 그 미리보기를 보고 게시를 지시하기 전에는 `y`를 넣지 않는다
+  - `./run-weekly-draft-env.sh publish <회의일>` — Redmine 위키 게시 + 발표노트 Redmine 이슈 생성(`MODE=update`와 같은 흐름). 미리보기(`n` 입력)도 cron 잠금을 잡으므로 수요일 06:05~07:05에는 실행하지 않는다. 미리보기와 등록될 발표노트 목록을 작성자에게 보여 주고, 작성자가 그것을 보고 게시를 지시하기 전에는 `y`를 넣지 않는다. 그 뒤 `draft.md`를 고치거나 다시 수집했으면 다시 보여 준다(`docs/weekly-draft-procedure.md` 10절)
   - `--dry-run` 없는 `node lib/notion-issue-publisher.js` — Redmine 이슈 생성
   - `DRY_RUN=1` 없는 `run-scaffold-month.sh` / `node scaffold-month.js` — Redmine 위키 페이지·시작 페이지 인덱스 PUT. **`FORCE=1`은 이미 있는 페이지를 덮어써 기존 내용이 소실된다**
   - `MODE=prune PRUNE_APPLY=1` — `out/` run 산출물 실제 삭제 (로컬이지만 되돌릴 수 없음)
@@ -111,7 +111,7 @@ Notion KB 항목의 `tags`에 **`발표노트`** 를 붙이면, 주간 보고 �
 Redmine `advance-development-team` 프로젝트의 **작업(Issue)**으로 자동 등록되고, 조현우 섹션 말미
 `**발표노트(상세)**` 블록에 `#이슈번호`로 링크된다.
 
-- 대상: KB 항목 중 `발표노트` 태그 + 보고 기간(created_time) 내.
+- 대상: KB 항목 중 `발표노트` 태그 + 보고 기간(created_time) 내. `PRESENTATION_NOTE_MODE=auto`이면 태그가 없어도 점수가 `PRESENTATION_NOTE_THRESHOLD`(기본 5) 이상인 자동 후보까지 등록한다.
 - 보고 depth와 무관하게 `PRESENTATION_NOTE_MODE`로 제어한다. `off`이면 생성·완료 종료를 하지 않는다.
 - 본문: Notion 페이지 전체를 Markdown으로 변환해 이슈 설명에 수록.
 - 중복방지: 이슈 설명의 `Notion-Page-Id: <id>` 마커로 조회 → 있으면 재사용(재생성 안 함).

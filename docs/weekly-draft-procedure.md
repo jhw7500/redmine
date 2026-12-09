@@ -98,7 +98,8 @@ git 로그를 대조하고 as-of 날짜를 붙인다.
 
 ## 10. 게시
 
-게시 전에 항상 미리보기를 먼저 실행한다. 언제든 실행해도 된다.
+게시 전에 항상 미리보기를 먼저 실행한다.
+미리보기도 cron과 같은 잠금(`out/report-run.lock`)을 잡는다. 1절의 수요일 시간대에는 실행하지 않는다. 잠금이 걸려 있으면 종료 코드 75로 바로 끝난다.
 
 ```bash
 printf 'n\n' | ./run-weekly-draft-env.sh publish <회의일>
@@ -108,7 +109,17 @@ printf 'n\n' | ./run-weekly-draft-env.sh publish <회의일>
 세션은 이 출력에서 현재 섹션과 새 섹션을 작성자에게 보여 준다.
 위키의 현재 섹션이 마지막으로 게시한 `final.md`와 다르면 누군가 위키를 직접 고친 것이다. 작성자에게 이를 먼저 알린 뒤 게시를 묻는다.
 
-작성자가 이 대화에서 그 미리보기를 보고 게시를 명시한 뒤에만 아래 명령을 실행한다.
+미리보기는 `y`가 만들 발표노트 작업을 보여 주지 않는다. 등록 대상은 아래 명령으로 함께 보여 준다.
+
+```bash
+node -e 'const s=require(require("path").resolve(process.argv[1]));for(const c of s.presentationCandidates||[])console.log((c.tagged?"태그":"자동 후보")+"\t"+c.title)' out/weekly/<회의일>/snapshot.json
+```
+
+`PRESENTATION_NOTE_MODE`(기본 `tagged`)가 `tagged`나 `suggest`이면 `태그` 줄만 등록한다. `auto`이면 `자동 후보` 줄까지 모두 등록한다. `off`이면 등록하지 않고 작업을 닫지도 않는다.
+이미 작업이 있는 노트는 새로 만들지 않고 그 작업을 다시 쓴다.
+
+작성자가 이 대화에서 그 미리보기와 등록 대상을 보고 게시를 명시한 뒤에만 아래 명령을 실행한다.
+미리보기를 보여 준 뒤 `draft.md`를 고치거나 `start --refresh`로 다시 수집했으면 그 미리보기는 지난 것이다. 미리보기와 등록 대상을 다시 보여 주고 게시 지시를 다시 받는다.
 
 ```bash
 printf 'y\n' | ./run-weekly-draft-env.sh publish <회의일> --provider <codex|claude>
@@ -117,8 +128,8 @@ printf 'y\n' | ./run-weekly-draft-env.sh publish <회의일> --provider <codex|c
 작성자가 터미널에서 직접 실행해 `y`를 입력해도 된다.
 미리보기를 보여 주기 전이나 작성자의 지시 없이 `y`를 넣지 않는다.
 
-`y`를 넣으면 위키 게시와 함께 보고 기간의 `발표노트` 태그 노트를 Redmine 작업으로 등록하고, 섹션 끝 `**발표노트(상세)**` 블록에 링크한다.
-`PRESENTATION_NOTE_MODE`(기본 `tagged`)가 `off`이면 등록하지 않는다. 등록할 노트가 있으면 `NOTION_API_KEY`가 필요하다.
+`y`를 넣으면 위키 게시와 함께 위의 등록 대상을 Redmine 작업으로 등록하고, 섹션 끝 `**발표노트(상세)**` 블록에 링크한다.
+등록할 노트가 있으면 `NOTION_API_KEY`가 필요하다.
 게시가 끝나면 `발표완료` 태그 노트의 작업을 닫는다.
 
 게시 전에 멈추는 경우와 할 일은 아래와 같다. 위키와 작업에는 아무것도 쓰지 않은 상태다.
