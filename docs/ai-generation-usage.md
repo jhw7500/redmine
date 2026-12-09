@@ -217,7 +217,7 @@ node scripts/replay-source-selection.js \
 
 `--draft`, `--output-dir`는 선택 사항이다. 비교 draft는 같은 snapshot을 사용한 v2 run의 확장된 annotated 파일이어야 하며, 옆의 state/fact/source 카탈로그로 원래 ID를 검증한다. 기존 카탈로그를 새 ID로 덮어쓰지 않는다. 출력 디렉터리는 이미 있으면 거부한다.
 
-이 도구는 AI·Redmine·live git을 호출하지 않고 결정적 fallback을 평가한다. 게시 증거는 만들지 않는다. 상태 근거가 필요한 항목은 미검증으로 남는다. 종료값은 새 발췌본의 blocking 오류 없음=0(경고 가능), 검증 FAIL=2, 입력/실행 오류=1이다. 원본 draft의 FAIL은 비교 정보이며 종료값을 결정하지 않는다.
+이 도구는 AI·Redmine·live git을 호출하지 않고 결정적 fallback을 운영 생성 경로와 같은 후처리(결과 보존·날짜 없는 상태 항목 교체, `fallback: true`)까지 적용해 평가한다. 게시 증거는 만들지 않는다. 상태 근거가 필요한 항목은 미검증으로 남는다. 종료값은 새 발췌본의 blocking 오류 없음=0(경고 가능), 검증 FAIL=2, 입력/실행 오류=1이다. 원본 draft의 FAIL은 비교 정보이며 종료값을 결정하지 않는다.
 
 2026-09-09에 08-26/09-02/09-09 snapshot을 재생했다. 발췌본은 각각 17/17/15개 항목이며 blocking 오류는 모두 0건, 제외된 Notion 원문 marker 경고는 161/107/171건이었다. 오늘 기존 draft는 밑줄 오탐 수정 후에도 `fact_subject_mismatch` 9건이 남았다. 이는 선택·렌더링 및 fallback 경로의 오프라인 검증 결과이며 실제 AI 선택 품질이나 운영 전환 완료를 뜻하지 않는다.
 
