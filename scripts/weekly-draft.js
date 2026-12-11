@@ -62,10 +62,12 @@ function parseArgs(argv) {
     return { command };
   }
   if (command === "start") {
-    const refresh = rest.includes("--refresh");
-    const { positional } = parseOptions(rest.filter((a) => a !== "--refresh"), []);
+    const args = rest.filter((arg) => arg !== "--refresh");
+    const refreshCount = rest.length - args.length;
+    if (refreshCount > 1) throw new UsageError("--refresh는 한 번만 지정할 수 있다");
+    const { positional } = parseOptions(args, []);
     if (positional.length > 1) throw new UsageError("start에는 회의일이 하나까지만 받는다");
-    return { command, meetingDate: positional.length ? store.assertMeetingDate(positional[0]) : defaultMeetingDate(), refresh };
+    return { command, meetingDate: positional.length ? store.assertMeetingDate(positional[0]) : defaultMeetingDate(), refresh: refreshCount === 1 };
   }
   if (command === "eval-prepare" || command === "check") {
     const { positional } = parseOptions(rest, []);
