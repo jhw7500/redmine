@@ -102,7 +102,12 @@ function runStatus(outputDir, io) {
 function runSeed(outputDir, args, io) {
   const result = store.seedWeek(outputDir, args.meetingDate, { finalPath: path.resolve(args.finalPath), snapshotPath: args.snapshotPath && path.resolve(args.snapshotPath) });
   store.writeIndex(outputDir);
-  io.stdout.write(result.seeded ? `${args.meetingDate} 최종본을 이관했다\n` : `${args.meetingDate} 최종본이 이미 있어 그대로 둔다\n`);
+  if (result.reason === "completed_existing") {
+    const added = [result.addedSnapshot && "스냅샷", result.updatedRecord && "이관 기록"].filter(Boolean);
+    io.stdout.write(`${args.meetingDate} 기존 최종본 유지 · 보완한 항목: ${added.join(", ")}\n`);
+  } else {
+    io.stdout.write(result.seeded ? `${args.meetingDate} 최종본을 이관했다\n` : `${args.meetingDate} 최종본이 이미 있어 그대로 둔다\n`);
+  }
   return 0;
 }
 
