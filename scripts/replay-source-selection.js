@@ -6,7 +6,7 @@ const {assertRunInputs, writeImmutableArtifact} = require('../lib/report-run');
 const {buildFactCatalog} = require('../lib/fact-catalog');
 const {annotateFactReferences, expandFactReferences} = require('../lib/fact-references');
 const {buildSourceCoverageCatalog, annotateSourceCoverageReferences} = require('../lib/source-coverage');
-const {buildSourceRecords, buildFallbackSelection, retainSourceResults, replaceUndatedSourceItems,
+const {buildSourceRecords, buildFallbackSelection, postprocessSourceSelection,
   renderSourceSelection} = require('../lib/source-selection');
 const {enforceSourceSelectionStatus} = require('../lib/source-selection-evidence');
 const {validateV2ReportContract} = require('../lib/report-contract');
@@ -33,8 +33,7 @@ function replaySnapshot({snapshotPath, draftPath, categories, outputDir, reportD
   const records = buildSourceRecords(snapshot,source,coverage);
   const selection = buildFallbackSelection(records,reportDepth,{renderVersion});
   // Mirror lib/source-selection-generation.js: the fallback is post-processed before rendering.
-  retainSourceResults(selection,records,reportDepth,{fallback:true});
-  replaceUndatedSourceItems(selection,records,reportDepth,{fallback:true});
+  postprocessSourceSelection(selection,records,reportDepth,{fallback:true});
   const annotatedContent = expandFactReferences(renderSourceSelection(records,selection,{
     fallback:true,reportDepth,renderVersion,
   }),catalog);
