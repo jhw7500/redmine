@@ -105,21 +105,13 @@ git 로그를 대조하고 as-of 날짜를 붙인다.
 printf 'n\n' | ./run-weekly-draft-env.sh publish <회의일>
 ```
 
-미리보기는 현재 위키 섹션과 새 섹션을 출력하고 게시하지 않는다. 종료 코드는 3이다.
-세션은 이 출력에서 현재 섹션과 새 섹션을 작성자에게 보여 준다.
+미리보기는 현재 위키 섹션, 새 섹션, 발표노트 등록 대상의 개수와 제목을 출력한다. 세션은 이 세 가지를 작성자에게 함께 보여 준다. `n`을 입력하면 종료 코드는 3이다.
 위키의 현재 섹션이 마지막으로 게시한 `final.md`와 다르면 누군가 위키를 직접 고친 것이다. 작성자에게 이를 먼저 알린 뒤 게시를 묻는다.
 
-미리보기는 `y`가 만들 발표노트 작업을 보여 주지 않는다. 등록 대상은 아래 명령으로 함께 보여 준다.
-
-```bash
-node -e 'const s=require(require("path").resolve(process.argv[1]));for(const c of s.presentationCandidates||[])console.log((c.tagged?"태그":"자동 후보")+"\t"+c.title)' out/weekly/<회의일>/snapshot.json
-```
-
-`PRESENTATION_NOTE_MODE`(기본 `tagged`)가 `tagged`나 `suggest`이면 `태그` 줄만 등록한다. `auto`이면 `자동 후보` 줄까지 모두 등록한다. `off`이면 등록하지 않고 작업을 닫지도 않는다.
-이미 작업이 있는 노트는 새로 만들지 않고 그 작업을 다시 쓴다.
+목록에는 게시 명령에서 적용한 `PRESENTATION_NOTE_MODE`가 표시된다. `tagged`(기본)와 `suggest`에서는 태그가 붙은 노트만, `auto`에서는 자동 후보까지 포함한다. 같은 노션 페이지는 한 번만 표시한다. 이미 Redmine 작업이 있는 노트는 승인 시 그 작업을 재사용한다. `off`에서는 대상이 0건이며 완료 작업도 닫지 않는다.
 
 작성자가 이 대화에서 그 미리보기와 등록 대상을 보고 게시를 명시한 뒤에만 아래 명령을 실행한다.
-미리보기를 보여 준 뒤 `draft.md`를 고치거나 `start --refresh`로 다시 수집했으면 그 미리보기는 지난 것이다. 미리보기와 등록 대상을 다시 보여 주고 게시 지시를 다시 받는다.
+미리보기를 보여 준 뒤 `draft.md`를 고치거나, `start --refresh`로 다시 수집하거나, 발표노트 모드를 바꿨으면 그 미리보기는 지난 것이다. 미리보기와 등록 대상을 다시 보여 주고 게시 지시를 다시 받는다.
 
 ```bash
 printf 'y\n' | ./run-weekly-draft-env.sh publish <회의일> --provider <codex|claude>
