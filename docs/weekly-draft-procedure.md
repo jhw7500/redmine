@@ -31,7 +31,7 @@ Claude Code와 Codex가 함께 읽는다. 작성자가 이번 주 초안을 요�
 - 스냅샷: `out/weekly/<회의일>/snapshot.json`
 - 작성 기준: `docs/weekly-report-writing-guide.md`
 - 예시 모음: `out/weekly/guide-examples.md`
-- 이전 최종본: 가장 최근 것이 지난주 보고서다.
+- 이전 최종본: 회의일보다 앞선 최종본을 최신순으로 최대 5개 읽는다. 안내문의 `지난 최종본`이 가장 최근 보고서다.
 
 스냅샷 밖에서는 두 가지만 읽기 전용으로 연다.
 `repo-config.json`에 적힌 저장소의 git 이력, 그리고 스냅샷에 나온 Notion 페이지 본문이다.
