@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // 주간보고 초안 보조 명령 — status / seed / score / eval-prepare / check
+const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const { loadConfig } = require("../lib/config");
@@ -176,6 +177,23 @@ async function runPublish(config, args, io) {
   return 3;
 }
 
+async function runWeeklyWriter(config, args, io) {
+  const outputDir = config.env.outputDir;
+  fs.mkdirSync(outputDir, { recursive: true });
+  const fd = fs.openSync(path.join(outputDir, ".weekly-draft.lock"), "a");
+  try {
+    // flock과 부모가 같은 열린 파일을 공유하므로 fd를 닫을 때까지 잠금이 유지된다.
+    const lock = spawnSync("flock", ["-n", "-E", "75", "3"], { stdio: ["ignore", "ignore", "inherit", fd] });
+    if (lock.error) throw lock.error;
+    if (lock.status !== 0) return lock.status ?? 1;
+    if (args.command === "start") return await runStart(config, args, io);
+    if (args.command === "publish") return await runPublish(config, args, io);
+    return runSeed(outputDir, args, io);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 async function main(argv, io = { stdout: process.stdout, stderr: process.stderr }) {
   let args;
   try {
@@ -190,10 +208,8 @@ async function main(argv, io = { stdout: process.stdout, stderr: process.stderr 
   try {
     const config = loadConfig();
     const outputDir = config.env.outputDir;
-    if (args.command === "start") return await runStart(config, args, io);
-    if (args.command === "publish") return await runPublish(config, args, io);
+    if (["start", "publish", "seed"].includes(args.command)) return await runWeeklyWriter(config, args, io);
     if (args.command === "status") return runStatus(outputDir, io);
-    if (args.command === "seed") return runSeed(outputDir, args, io);
     if (args.command === "eval-prepare") return runEvalPrepare(outputDir, args, io);
     if (args.command === "check") return runCheckCommand(outputDir, args, io);
     return runScore(outputDir, args, io);

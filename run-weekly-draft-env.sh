@@ -38,7 +38,7 @@ fi
 export TZ=Asia/Seoul
 
 case "${1:-}" in
-  start|publish)
+  start|seed|publish)
     exec bash "$ROOT/scripts/run-with-lock.sh" "$ROOT/out/report-run.lock" node "$ROOT/scripts/weekly-draft.js" "$@"
     ;;
   *)
