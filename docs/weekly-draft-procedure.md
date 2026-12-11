@@ -137,6 +137,10 @@ printf 'y\n' | ./run-weekly-draft-env.sh publish <회의일> --provider <codex|c
 `WEEKLY_PUBLISH_UNVERIFIED`는 다르다. 위키나 발표노트 작업에 이미 써졌을 수 있다.
 다시 실행하지 않는다. 위키 페이지와 작업을 직접 확인하고 작성자에게 알린다.
 
+`WEEKLY_PUBLISH_ARCHIVE_FAILED`는 위키 버전을 확인한 뒤 로컬 보관 중에 실패했다는 뜻이다. 재게시하지 않는다.
+오류에 표시된 회의일과 위키 버전에서 작성자 섹션을 확인하고, 주 폴더의 `final.md`와 `record.json`을 그 버전과 대조한다.
+`INDEX.md`만 실패했다면 저장 오류를 해소한 뒤 아래 `status` 명령으로 색인을 다시 만든다. 이 오류로 중단된 실행에서는 발표완료 작업의 자동 종료 단계에 도달하지 않는다.
+
 ## 11. 끝난 뒤
 
 ```bash
