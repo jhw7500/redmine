@@ -75,7 +75,7 @@ function parseArgs(argv) {
   if (command === "publish") {
     const { options, positional } = parseOptions(rest, ["--provider"]);
     if (positional.length !== 1) throw new UsageError("publish에는 회의일이 하나 필요하다");
-    const provider = single(options, "provider") || "claude";
+    const provider = options.provider ? single(options, "provider", true) : "claude";
     if (provider !== "codex" && provider !== "claude") throw new UsageError(`--provider는 codex 또는 claude만 받는다: ${provider}`);
     return { command, meetingDate: store.assertMeetingDate(positional[0]), provider };
   }
