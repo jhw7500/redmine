@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 주간보고 초안 보조 명령 — status / seed / score / eval-prepare / check
+// 주간보고 초안 작성과 승인 게시를 돕는 CLI.
 const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
