@@ -953,6 +953,10 @@ async function runGenerateV2(config, meetingDate, dependencies = {}) {
       promptHash: generationPlan.promptHash,
       provider: config.env.aiProvider || "claude",
       model: config.env.aiModel,
+      ...(config.env.aiQuotaFallbackProvider ? {quotaFallback:{
+        provider:config.env.aiQuotaFallbackProvider,
+        model:config.env.aiQuotaFallbackModel,
+      }} : {}),
       effort: config.env.aiEffort,
       generationScope: generationPlan.scope,
       callCount: generationPlan.calls.length,
@@ -979,8 +983,13 @@ async function runGenerateV2(config, meetingDate, dependencies = {}) {
       updateRunState(runPaths, attemptId, { rawAiDraftHash });
       writeOwnedOrThrow(generationStatePath, attemptId, { rawAiDraftHash });
     };
+    const captureFailedAiOutput = (rawAiOutput, index) => {
+      const name=`draft.ai.attempt.${String(index).padStart(3,"0")}.annotated.md`;
+      writeImmutableArtifact(path.join(runPaths.runDir,name),rawAiOutput);
+      return {rawAiOutputFile:name,rawAiOutputHash:sha256(rawAiOutput)};
+    };
     const generated = records ? await generateSourceSelection(records, config, meetingDate, {
-      prompt:selectionPrompt, onRawAiOutput:captureRawAiOutput,
+      prompt:selectionPrompt, onRawAiOutput:captureRawAiOutput,onFailedAiOutput:captureFailedAiOutput,
     }) : await generateContent(config, meetingDate, aiSource, {
       ...promptOptions,
       retainInvalidProjectOutputs: config.env.retainRejectedSummary === true
@@ -1159,6 +1168,8 @@ async function runGenerateV2(config, meetingDate, dependencies = {}) {
       };
     });
   } catch (error) {
+    const failedAiAttempts=Array.isArray(error?.aiAttempts)&&error.aiAttempts.length
+      ? {aiAttempts:error.aiAttempts}:{};
     if (runInitialized && aiComplete) {
       markRecoverableRunFailure(runPaths, generationStatePath, attemptId, error);
     } else if (runInitialized && aiStarted) {
@@ -1167,6 +1178,7 @@ async function runGenerateV2(config, meetingDate, dependencies = {}) {
           status: "ai_failed",
           failedAt: new Date().toISOString(),
           errorCode: error && error.code ? error.code : "GENERATE_FAILED",
+          ...failedAiAttempts,
           ...(error && error.partId ? {
             partFailure: {
               partId: error.partId,
@@ -1182,6 +1194,7 @@ async function runGenerateV2(config, meetingDate, dependencies = {}) {
       status: "failed",
       failedAt: new Date().toISOString(),
       errorCode: error && error.code ? error.code : "GENERATE_FAILED",
+      ...failedAiAttempts,
     });
     error.generationFailure = { attemptId, generationStatePath,
       runPaths: runInitialized ? runPaths : null };
@@ -1756,7 +1769,7 @@ function assertV2PublishEvidence({ state, reportContent, snapshot, meetingDate, 
   return {
     validation: currentContract.validation,
     run,
-    generationProvider: promptInput.provider,
+    generationProvider: selectionContext?.evidence?.aiProvider || promptInput.provider,
     generationOrigin: selectionContext?.evidence?.origin || "ai",
   };
 }
