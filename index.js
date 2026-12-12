@@ -1168,6 +1168,8 @@ async function runGenerateV2(config, meetingDate, dependencies = {}) {
       };
     });
   } catch (error) {
+    const failedAiAttempts=Array.isArray(error?.aiAttempts)&&error.aiAttempts.length
+      ? {aiAttempts:error.aiAttempts}:{};
     if (runInitialized && aiComplete) {
       markRecoverableRunFailure(runPaths, generationStatePath, attemptId, error);
     } else if (runInitialized && aiStarted) {
@@ -1176,6 +1178,7 @@ async function runGenerateV2(config, meetingDate, dependencies = {}) {
           status: "ai_failed",
           failedAt: new Date().toISOString(),
           errorCode: error && error.code ? error.code : "GENERATE_FAILED",
+          ...failedAiAttempts,
           ...(error && error.partId ? {
             partFailure: {
               partId: error.partId,
@@ -1191,6 +1194,7 @@ async function runGenerateV2(config, meetingDate, dependencies = {}) {
       status: "failed",
       failedAt: new Date().toISOString(),
       errorCode: error && error.code ? error.code : "GENERATE_FAILED",
+      ...failedAiAttempts,
     });
     error.generationFailure = { attemptId, generationStatePath,
       runPaths: runInitialized ? runPaths : null };
