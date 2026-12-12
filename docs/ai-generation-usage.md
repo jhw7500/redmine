@@ -200,7 +200,7 @@ OUTPUT_DIR=/absolute/path/source-selection-pilot node index.js
 - 목록 앞·사이·뒤의 부모 문단은 들여쓰기와 빈 줄 경계로 소유자를 판별해 모든 선택된 자손에 보존한다. 소유자가 불명확한 내어쓰기 문단은 추측하지 않고 생성 전에 거부한다. 수집기가 만드는 고정 두 칸 들여쓰기 `↳` 부가 설명은 기존 계약대로 해당 커밋에만 붙인다.
 - 원문 목록은 `-`·`*`·`+`를 지원한다. 일반 카테고리 바로 아래의 `개선` 등 기본 커밋 유형 헤딩만 조건 문단이 없을 때 중복 렌더링하지 않는다. ETC의 프로젝트명(`기타` 포함)과 더 깊은 의미 문맥은 보존한다. GLIBC·wpa_supplicant 버전은 `2.12-rc1`, `2.12b`, `2.12+build.7` 같은 접미사까지 하나의 사실로 보호한다.
 
-새 run에는 `source-records.json`, `source-selection.json`이 추가된다. 선택 origin(`ai`/`deterministic_fallback`), 실패 코드, 응답 수신 여부, hash를 기록한다. `draft.ai.annotated.md`는 이 방식에서 Markdown이 아니라 **provider stdout 원문**이다. UTF-8 스트림 디코딩으로 여러 조각에 나뉜 문자를 보존한다. 부분 응답 후 실패해도 보존하고, 실행조차 못 했으면 빈 파일과 `aiResponseReceived:false`로 구분한다.
+새 run에는 `source-records.json`, `source-selection.json`이 추가된다. 선택 origin(`ai`/`deterministic_fallback`), 실패 코드, 응답 수신 여부, 실제 성공 provider·model, hash를 기록한다. `draft.ai.annotated.md`는 이 방식에서 Markdown이 아니라 **최종 provider stdout 원문**이다. UTF-8 스트림 디코딩으로 여러 조각에 나뉜 문자를 보존한다. 쿼터 재시도 전 부분 응답은 `draft.ai.attempt.001.annotated.md`에 따로 보존하고 `source-selection.json`의 시도 기록에 hash를 결속한다. 실행조차 못 했으면 빈 파일과 `aiResponseReceived:false`로 구분한다.
 
 검증이 실패해도 사람이 읽을 수 있는 marker 제거본을 run 안의 `report.rejected.NNN.md`로 차수별 보존한다. 이 파일은 로컬 진단 전용이며 정식 `jo-hyunwoo-*.md` 경로로 승격되지 않는다. 전역 generation state와 run state도 계속 실패로 남기 때문에 `MODE=update`는 Redmine API 호출 전에 거부한다. 재검증이 다시 실패하면 기존 파일을 덮어쓰지 않고 다음 차수 파일을 추가한다.
 
@@ -418,10 +418,12 @@ audience·강조 기준을 run·generation·prompt-input에 함께 결속한다.
 |---|---|---|
 | `AI_PART_VALIDATION` | 프로젝트 파트가 사실 또는 section/source 계약을 위반 | 실패 파트 원문과 `state.json.partFailure.issues` 확인 |
 | `AI_TIMEOUT` | 단일 호출이 `AI_TIMEOUT_MS` 초과 | 실제 소요시간을 확인한 뒤 timeout을 명시적으로 조정 |
-| `AI_QUOTA` | provider 사용량 또는 quota 소진 | 다른 provider로 자동 전환하지 말고 복구 후 수동 재실행 |
+| `AI_QUOTA` | provider 사용량 또는 quota 소진 | 기본 `run-weekly-pair-env.sh prepare`는 같은 pair 안에서 Codex 선택 호출만 Claude로 한 번 재시도한다. 명시적 `prepare codex`·`prepare claude`와 다른 실행은 자동 전환하지 않는다. |
 | `AI_INPUT_LIMIT` | 호출 prompt가 문자 수 상한 초과 | `project` 파일럿 또는 입력 중복 원인 검토 |
 | `WARNING` | advisory 이슈만 존재 | `publishable`과 warning 내용을 확인한 뒤 게시 여부 판단 |
 | `FAIL`/`ERROR` | blocking 검증 또는 실행 실패 | `MODE=update`를 실행하지 않음 |
+
+이 쿼터 재시도는 새 출력 디렉터리나 활성 포인터를 만들지 않는다. 같은 회의일의 기존 pair 디렉터리와 게시·Slack 영수증을 그대로 사용하므로 중복 준비 가드도 유지된다. 팀 자유 작성이 Codex 쿼터로 실패하면 같은 준비 실행에서 검증 가능한 원문 선택 요약으로 넘어가고, 그 선택 호출에만 Claude 재시도를 적용한다.
 
 ## 동일 Snapshot 비교
 

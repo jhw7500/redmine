@@ -10,11 +10,15 @@ export WEEKLY_PUBLISH_DEPTH=2
 case ${1:-} in
   prepare)
     [[ $# -le 2 ]] || usage
-    case ${2-codex} in
-      codex) export REDMINE_WEEKLY_PROFILE=prepare ;;
-      claude) export REDMINE_WEEKLY_PROFILE=prepare-claude ;;
-      *) usage ;;
-    esac
+    if [[ $# -eq 1 ]]; then
+      export REDMINE_WEEKLY_PROFILE=prepare-auto
+    else
+      case $2 in
+        codex) export REDMINE_WEEKLY_PROFILE=prepare ;;
+        claude) export REDMINE_WEEKLY_PROFILE=prepare-claude ;;
+        *) usage ;;
+      esac
+    fi
     ;;
   preview|send)
     [[ $# -eq 1 ]] || usage

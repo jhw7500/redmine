@@ -953,6 +953,10 @@ async function runGenerateV2(config, meetingDate, dependencies = {}) {
       promptHash: generationPlan.promptHash,
       provider: config.env.aiProvider || "claude",
       model: config.env.aiModel,
+      ...(config.env.aiQuotaFallbackProvider ? {quotaFallback:{
+        provider:config.env.aiQuotaFallbackProvider,
+        model:config.env.aiQuotaFallbackModel,
+      }} : {}),
       effort: config.env.aiEffort,
       generationScope: generationPlan.scope,
       callCount: generationPlan.calls.length,
@@ -979,8 +983,13 @@ async function runGenerateV2(config, meetingDate, dependencies = {}) {
       updateRunState(runPaths, attemptId, { rawAiDraftHash });
       writeOwnedOrThrow(generationStatePath, attemptId, { rawAiDraftHash });
     };
+    const captureFailedAiOutput = (rawAiOutput, index) => {
+      const name=`draft.ai.attempt.${String(index).padStart(3,"0")}.annotated.md`;
+      writeImmutableArtifact(path.join(runPaths.runDir,name),rawAiOutput);
+      return {rawAiOutputFile:name,rawAiOutputHash:sha256(rawAiOutput)};
+    };
     const generated = records ? await generateSourceSelection(records, config, meetingDate, {
-      prompt:selectionPrompt, onRawAiOutput:captureRawAiOutput,
+      prompt:selectionPrompt, onRawAiOutput:captureRawAiOutput,onFailedAiOutput:captureFailedAiOutput,
     }) : await generateContent(config, meetingDate, aiSource, {
       ...promptOptions,
       retainInvalidProjectOutputs: config.env.retainRejectedSummary === true
@@ -1756,7 +1765,7 @@ function assertV2PublishEvidence({ state, reportContent, snapshot, meetingDate, 
   return {
     validation: currentContract.validation,
     run,
-    generationProvider: promptInput.provider,
+    generationProvider: selectionContext?.evidence?.aiProvider || promptInput.provider,
     generationOrigin: selectionContext?.evidence?.origin || "ai",
   };
 }

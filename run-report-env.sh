@@ -56,7 +56,7 @@ unset _requested_weekly_profile
 case $_weekly_profile in
   "")
     ;;
-  prepare|prepare-claude)
+  prepare-auto|prepare|prepare-claude)
     export AI_SUMMARIZE=1
     if [[ $_weekly_profile == prepare-claude ]]; then
       export AI_PROVIDER=claude
@@ -64,6 +64,12 @@ case $_weekly_profile in
     else
       export AI_PROVIDER=codex
       export AI_MODEL=gpt-5.6-sol
+    fi
+    if [[ $_weekly_profile == prepare-auto ]]; then
+      export AI_QUOTA_FALLBACK_PROVIDER=claude
+      export AI_QUOTA_FALLBACK_MODEL=opus
+    else
+      unset AI_QUOTA_FALLBACK_PROVIDER AI_QUOTA_FALLBACK_MODEL
     fi
     export AI_EFFORT=low
     export AI_GENERATION_METHOD=source_selection
