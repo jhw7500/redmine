@@ -895,6 +895,8 @@ async function runGenerateV2(config, meetingDate, dependencies = {}) {
       || annotateSourceCoverageReferences;
     const factAnnotatedSource = annotateFacts(snapshot.rawContent, catalog);
     const aiSource = annotateCoverage(factAnnotatedSource, coverageCatalog);
+    const promptSource = teamFreeform
+      ? annotateTeamChanges(aiSource, snapshot, config, teamChanges) : aiSource;
 
     initializeReportRun(runPaths, { ...generationStateBase, status: "running" });
     runInitialized = true;
@@ -937,7 +939,7 @@ async function runGenerateV2(config, meetingDate, dependencies = {}) {
       scope:"whole", promptHash:sha256(selectionPrompt),
       calls:[{id:"whole", prompt:selectionPrompt, promptLength:selectionPrompt.length}],
     } : buildGenerationPlan(
-      teamFreeform ? annotateTeamChanges(aiSource, snapshot, config, teamChanges) : aiSource,
+      promptSource,
       config,
       meetingDate,
       promptOptions,
