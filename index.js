@@ -2,8 +2,7 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const { loadConfig } = require("./lib/config");
-const { annotateTeamChanges, projectTeamChanges } = require("./lib/team-change-context");
-const { buildFactCatalog } = require("./lib/fact-catalog");
+const { annotateTeamChanges, projectTeamChanges, buildReportCatalog, validateReportWithTeamContext } = require("./lib/team-change-context");
 const {
   annotateFactReferences,
   expandFactReferences,
@@ -11,7 +10,6 @@ const {
   restoreUnmarkedIdentifierReferences,
 } = require("./lib/fact-references");
 const {
-  validateAnnotatedReport,
   validateNonFactRules,
   validateReport,
 } = require("./lib/fact-validator");
@@ -77,7 +75,6 @@ const {
   formatWeeklyFailureLog,
   runWeeklyPublish,
 } = require("./lib/weekly-pipeline");
-const { validateV2ReportContract } = require("./lib/report-contract");
 const { buildGenerationPlan } = require("./lib/report-generation-plan");
 const { buildSourceRecords, buildSelectionPrompt } = require("./lib/source-selection");
 const {
@@ -878,7 +875,7 @@ async function runGenerateV2(config, meetingDate, dependencies = {}) {
     });
     const teamFreeform = !selectionMode && config.env.reportAudience === "team";
     const teamChanges = teamFreeform ? projectTeamChanges(snapshot, config) : null;
-    const catalog = buildFactCatalog(snapshot.rawContent, [{
+    const catalog = buildReportCatalog(snapshot.rawContent, [{
       type: "meeting_date",
       raw: meetingDateText,
       subject: "meeting date",
@@ -1068,7 +1065,7 @@ async function runGenerateV2(config, meetingDate, dependencies = {}) {
       validateSourceCoverage(verdictProjection, coverageCatalog).cleanContent,
       {catalogHash:catalog.catalogHash,sourceRecordsHash:records.recordsHash,profile:TEAM_SUMMARY_PROFILE}
     ) : undefined;
-    const result = validateV2ReportContract(
+    const result = validateReportWithTeamContext(
       snapshot.rawContent,
       workingContent,
       catalog,
@@ -1314,7 +1311,7 @@ async function runRevalidate(config, meetingDate) {
       factContextProjection: selectionContext?.factContextProjection,
     };
     const result = coverageOwnership.enabled
-      ? validateV2ReportContract(
+      ? validateReportWithTeamContext(
         snapshot.rawContent,
         annotated,
         run.catalog,
@@ -1325,10 +1322,11 @@ async function runRevalidate(config, meetingDate) {
           sourceCoverageMode: SOURCE_COVERAGE_MODE,
         }
       )
-      : validateAnnotatedReport(
+      : validateReportWithTeamContext(
         snapshot.rawContent,
         annotated,
         run.catalog,
+        null,
         validationOptions
       );
     result.validation = enforceSourceSelectionStatus(result.validation, run.state.generationMethod, {
@@ -1746,7 +1744,7 @@ function assertV2PublishEvidence({ state, reportContent, snapshot, meetingDate, 
     factContextProjection: selectionContext?.factContextProjection,
   };
   const currentContract = run.coverageCatalog
-    ? validateV2ReportContract(
+    ? validateReportWithTeamContext(
       snapshot.rawContent,
       annotatedContent,
       run.catalog,
@@ -1757,10 +1755,11 @@ function assertV2PublishEvidence({ state, reportContent, snapshot, meetingDate, 
         sourceCoverageMode: SOURCE_COVERAGE_MODE,
       }
     )
-    : validateAnnotatedReport(
+    : validateReportWithTeamContext(
       snapshot.rawContent,
       annotatedContent,
       run.catalog,
+      null,
       validationOptions
     );
   currentContract.validation = enforceSourceSelectionStatus(
