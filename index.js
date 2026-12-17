@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const { loadConfig } = require("./lib/config");
+const { annotateTeamChanges } = require("./lib/team-change-context");
 const { buildFactCatalog } = require("./lib/fact-catalog");
 const {
   annotateFactReferences,
@@ -934,7 +935,7 @@ async function runGenerateV2(config, meetingDate, dependencies = {}) {
       scope:"whole", promptHash:sha256(selectionPrompt),
       calls:[{id:"whole", prompt:selectionPrompt, promptLength:selectionPrompt.length}],
     } : buildGenerationPlan(
-      aiSource,
+      teamFreeform ? annotateTeamChanges(aiSource, snapshot, config) : aiSource,
       config,
       meetingDate,
       promptOptions,
