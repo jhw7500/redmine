@@ -2,7 +2,7 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const { loadConfig } = require("./lib/config");
-const { annotateTeamChanges } = require("./lib/team-change-context");
+const { annotateTeamChanges, projectTeamChanges } = require("./lib/team-change-context");
 const { buildFactCatalog } = require("./lib/fact-catalog");
 const {
   annotateFactReferences,
@@ -877,6 +877,7 @@ async function runGenerateV2(config, meetingDate, dependencies = {}) {
       coverageCatalogHash: coverageCatalog.coverageCatalogHash,
     });
     const teamFreeform = !selectionMode && config.env.reportAudience === "team";
+    const teamChanges = teamFreeform ? projectTeamChanges(snapshot, config) : null;
     const catalog = buildFactCatalog(snapshot.rawContent, [{
       type: "meeting_date",
       raw: meetingDateText,
@@ -884,6 +885,7 @@ async function runGenerateV2(config, meetingDate, dependencies = {}) {
     }], { knownPaths: coverageCatalog.knownPaths,
       teamReport: teamFreeform,
       standaloneMeasurementsOnly: teamFreeform,
+      omittedLines: teamChanges?.omittedLines,
       termAliases: config.reportFilter?.teamReport?.termAliases || {},
     });
     const meetingDateFact = catalog.facts.find((fact) => fact.type === "meeting_date");
@@ -935,7 +937,7 @@ async function runGenerateV2(config, meetingDate, dependencies = {}) {
       scope:"whole", promptHash:sha256(selectionPrompt),
       calls:[{id:"whole", prompt:selectionPrompt, promptLength:selectionPrompt.length}],
     } : buildGenerationPlan(
-      teamFreeform ? annotateTeamChanges(aiSource, snapshot, config) : aiSource,
+      teamFreeform ? annotateTeamChanges(aiSource, snapshot, config, teamChanges) : aiSource,
       config,
       meetingDate,
       promptOptions,
