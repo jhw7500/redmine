@@ -6,13 +6,16 @@
 # 사람이 없으면 사라진다. 하루에도 여러 번 여는 터미널이 가장 확실한 전달 경로다.
 #
 # usage:
-#   redmine-alert.sh          미확인 실패만 출력 (없으면 무출력·exit 0)
+#   redmine-alert.sh          최근 7일의 미확인 실패만 출력 (없으면 무출력·exit 0)
 #   redmine-alert.sh --ack    현재까지를 확인 처리
 set -uo pipefail
 
 ROOT=/home/jhw/ai/opencode/projects/redmine
 LOG="$ROOT/out/ALERT.log"
 ACK="$ROOT/out/ALERT.ack"
+# 주 1회 크론이라 7일이 지난 알림은 다음 회차 결과로 대체된다. 계속 실패하면 새 알림이 매주
+# 쌓이므로 가려지지 않는다. ALERT.log는 fallback-event 중복 판별에 쓰이니 자르지 않는다.
+MAX_AGE_DAYS=7
 
 [[ -f "$LOG" ]] || exit 0
 
@@ -37,6 +40,14 @@ fi
 pending=$(( total - seen ))
 (( pending > 0 )) || exit 0
 
+# 시각을 읽을 수 없는 줄은 숨기지 않는다. 기준 시각 계산이 실패하면 전부 보여준다.
+cutoff=$(TZ=Asia/Seoul date -d "$MAX_AGE_DAYS days ago" '+%F %T' 2>/dev/null) || cutoff=""
+recent=$(tail -n "$pending" "$LOG" | awk -v cutoff="$cutoff" '
+  { ts = $2 " " $3 }
+  ts !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9]$/ || ts >= cutoff')
+[[ -n "$recent" ]] || exit 0
+pending=$(wc -l <<< "$recent")
+
 printf '\033[1;31m[redmine] 미확인 주간보고 크론 실패 %d건\033[0m\n' "$pending"
-tail -n "$pending" "$LOG" | sed 's/^/  /'
+sed 's/^/  /' <<< "$recent"
 printf '  확인 처리: \033[1m%s --ack\033[0m\n' "$ROOT/scripts/redmine-alert.sh"
