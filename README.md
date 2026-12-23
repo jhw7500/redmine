@@ -199,7 +199,8 @@ depth3의 정상 AI 선택 규칙은 변경하지 않는다.
 
 `run-weekly-pair-env.sh`는 기존 단일-depth cron과 별도 진입점이다. 운영 전환·실제 게시·발송은
 별도 승인 후 수행한다. `prepare`는 depth3로 한 번 수집하고, 같은 sealed snapshot에서
-depth3·depth2를 각각 생성·검증한다(AI 선택 호출은 최대 1회씩, 합계 2회).
+depth3·depth2를 각각 생성·검증한다(AI 선택 호출은 기본 1회씩이고, 잘못된 선택 JSON을 답한 depth만
+한 번 더 요청한다).
 기존 depth3 선택·본문을 모바일용으로 덮어쓰지 않는다. 깊은 원본을 공유하므로 이 depth2는
 별도 depth2 수집본보다 길 수 있고, 두 버전의 선택 항목도 다르다. **depth3가 depth2의 모든
 항목을 포함하는 상위집합은 아니다.** Slack에는 depth3에서 선택한 항목만 같은 순서로 보낸다.
@@ -423,7 +424,7 @@ PIM → Wireless Lan → ETC만 각각 순차 호출하며, 한 파트의 차단
 Claude는 `--safe-mode --tools "" --no-session-persistence`, Codex는 격리된 임시 작업 디렉터리와
 `--ephemeral --ignore-user-config --ignore-rules --sandbox read-only`로 실행한다. 두 provider 모두
 프로젝트 plugin·hook·MCP와 사용자 전역 model/effort를 불러오지 않는다. provider 자동 fallback과
-실패 재호출은 하지 않는다. AI가 활성화된
+실패 재호출은 하지 않는다(원문 선택의 예외는 `docs/ai-generation-usage.md` 참조). AI가 활성화된
 상태에서 입력 상한, quota, timeout, CLI 실행 또는 빈 응답 오류가 발생하면 `generate`를 실패시키고
 raw 초안으로 대체하지 않는다. `update`는 기존처럼 별도 실행이지만 실패한 generate 뒤에는 게시 단계로 진행하지 않는다.
 AI-enabled schema v2 generate는 시도별 자료를 `out/runs/<date>/<run-id>/`에 저장한다.
