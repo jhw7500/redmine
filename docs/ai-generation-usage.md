@@ -291,7 +291,9 @@ AI-enabled generate의 `prompt-input.json`에는 다음 실행 증거가 기록�
 보호 근거가 있으면 `freeform`을 건너뛰고 처음부터 `source_selection`·`whole`을 한 번
 시도한다(로그 `[summary] using source_selection for required source evidence`). 보호
 근거는 PIM·Wireless Lan 프로젝트의 패키지 이름이 확인된 릴리즈와 버전이 확인된 변경 기록,
-패킷 수 전후가 있는 큐 변경 기록, 영상·사진 캡처 CPU 비교 실측이다. 한 프로젝트에 적합한
+패킷 수 전후가 있는 큐 변경 기록, 영상·사진 캡처 CPU 비교 실측이다. 패키지 이름은 항목
+제목이 `pkg-a 를 2.0.2 로 올린다`, `pkg-a 2.0.2 릴리스`처럼 그 이름을 릴리즈 대상으로 적은
+경우에만 확인된 것으로 본다. 변경 설명에 나온 부품 버전은 여기에 들지 않는다. 한 프로젝트에 적합한
 후보가 없어 컴파일이 실패해도 다른 프로젝트에 보호 근거가 있으면 이 경로를 쓴다. AI
 선택이 보호 근거를 빠뜨리면 코드가 선택을 보정하고, 보정할 수 없으면
 `SOURCE_SELECTION_FALLBACK=1`일 때 결정적 대체 선택이 그 근거를 넣는다. 그래도 빠지거나
@@ -326,12 +328,16 @@ sealed snapshot -> source claims -> AI IDs/groups -> renderer -> validation
 
 새 `summaryQualityProfile` v2는 `generationMethod`, `selectionProfile`, `renderVersion`과
 audience·강조 기준을 run·generation·prompt-input에 함께 결속한다. 새 원문 선택 요약은
-`renderVersion: 3`을 사용한다. 기술 상세가 있는 Git 항목은 검증 절마다 통과 결과,
+`renderVersion: 7`을 사용한다. 버전 7은 ‘기타’, ‘Application’ 같은 상위 제목을 릴리즈의
+이름으로 쓰지 않는다. 항목 제목이 릴리즈 대상의 이름을 적었으면 그 이름과 버전을 싣고,
+이름은 없지만 Git 제목에 같은 버전이 있으면 제목 문장 전체를 싣는다. 둘 다 아니면 후보에서
+빠지므로, 그런 버전 기록만 있는 프로젝트는 요약에 버전이 나오지 않을 수 있다.
+기술 상세가 있는 Git 항목은 검증 절마다 통과 결과,
 0건 집계 또는 수정 전 대조가 명확하고 현재 변경의 통과 결과가 하나 이상 있을 때 제목만
 후보로 올린다. `12/12 PASS`와 `PASS 12/0` 같은 집계는 시험 건수가 양수이며 전체가
 통과한 경우에만 현재 통과 결과로 인정한다. ‘…부터 확인한다’ 형태의 지침은 확인 순서로
 표시한다. 기존 원문 선택 요약은
-저장된 `renderVersion: 1` 또는 `renderVersion: 2`로 다시 검증한다. 선택 프로필이 없는 과거
+저장된 `renderVersion`(1~6)으로 다시 검증한다. 선택 프로필이 없는 과거
 요약과 `summaryQualityProfile` v1 요약은 자유 작성으로 읽는다.
 
 새 팀 pair의 자유 작성 증거는 `summary/`, 원문 선택 증거는 `summary-source-selection/`에
