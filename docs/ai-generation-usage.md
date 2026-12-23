@@ -189,7 +189,8 @@ OUTPUT_DIR=/absolute/path/source-selection-pilot node index.js
 ```
 
 - 이 방식은 `AI_SUMMARIZE=1`, `whole`만 지원한다. AI 비활성 설정은 `AI_SELECTION_REQUIRES_AI`, `project`는 `AI_SELECTION_SCOPE`로 run 생성 전에 차단한다. 기존 `freeform` 기본값은 유지한다.
-- 커밋의 `↳ 검증:` 줄은 항목을 고르는 AI 입력에서만 뺀다. 원문 레코드와 완성된 보고서에는 그대로 남는다. 팀 요약의 입력은 바꾸지 않는다.
+- 커밋의 `↳ 검증:` 줄은 항목을 고르는 AI 입력에서만 뺀다. 원문 레코드와 완성된 보고서에는 그대로 남는다. 이 제외는 팀 요약의 입력에는 적용하지 않는다.
+- 팀 요약의 AI 입력에는 함께 고를 수 없는 항목을 `exclusiveGroups` 묶음으로 적고, 같은 묶음의 항목을 동시에 고르지 않게 한다. 원문 레코드에는 항목별 `conflictingIds`가 그대로 남고, 선택 검증도 이 값을 쓴다. render version 1~3으로 봉인한 기록의 입력에는 예전처럼 `conflictingIds`를 적는다.
 - 정상 AI 응답은 JSON만 허용한다. 존재하지 않는 ID, 다른 카테고리의 ID, 중복, 누락된 섹션, 추가 문장·필드는 거부한다.
 - `LEADER_HIGHLIGHT`와 `LEADER_HIGHLIGHT_MAX`를 프롬프트 및 선택 검증에 적용한다. 강조가 꺼져 있거나 전체 선택의 강조 개수가 상한을 넘으면 잘못된 선택으로 처리한다. 상한 `0`은 기존 설정대로 무제한이다. 재검증·게시에서도 현재 강조 정책을 다시 검사한다.
 - 강조 대상 분야와 중요도는 `reportFilter.leaderHighlight.guidance`를 따른다. 안내가 비어 있으면 특정 분야로 제한하지 않고 주요 성과·이슈를 기본 기준으로 사용한다.
