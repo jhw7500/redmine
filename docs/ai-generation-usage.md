@@ -405,6 +405,8 @@ audience·강조 기준을 run·generation·prompt-input에 함께 결속한다.
 
 **검토 필요 알림**: 블록이 비어 있지 않으면 node가 `<OUTPUT_DIR>/pairs/<date>/review-needed.json`(`{schemaVersion, meetingDate, variant, label, codes}`; `variant`는 기계용 `summary`/`2`/`3`, `label`은 표시용 `요약본`/`depth2`/`depth3`)을 쓰고 `ALERT.log`에 `[WARN]`을 남긴다. `weekly-pair-publish`가 exit 0으로 끝나면 `run-report-env.sh`의 `notify_review_needed`가 `[REVIEW] <시각> redmine 검토 필요 — <회의 날짜> 변형 <label>, 사유 <codes> (위키 하단 참고)`를 기존 알림 채널(ALERT.log, notify-send, Telegram, Slack)로 한 번 보내고 `review-needed.notified`를 만든다. 파일을 읽지 못하면 폴더 이름의 날짜로 `<회의 날짜> (review-needed.json 읽기 실패)`를 보낸다. `MEETING_DATE`가 없으면 표식 없는 모든 `pairs/*/review-needed.json`을, 있으면 그 날짜만 본다.
 
+**준비 실패 알림**: `weekly-pair-prepare`는 depth 하나가 실패해도 exit 0으로 끝난다. 이때 `<OUTPUT_DIR>/pairs/<date>/prepare-failed.json`(`{schemaVersion, meetingDate, failures: [{depth, code}]}`)을 남기고, 래퍼의 `notify_prepare_failed`가 `[ALERT] <시각> redmine 주간 보고서 준비 실패 — <회의 날짜> depth3 <code>, depth2 <code>`를 같은 알림 채널로 한 번 보낸 뒤 `prepare-failed.notified`를 만든다. 메시지에는 사유 코드만 넣는다. 팀 요약 실패는 이 알림에 포함하지 않는다. 날짜 선택과 재전송 규칙은 검토 필요 알림과 같다.
+
 **검토 방법**
 
 1. 위키 해당 섹션 하단의 `**검토 필요(자동)**` 블록을 읽는다.

@@ -245,11 +245,39 @@ notify_review_needed() {
   return 0
 }
 
+# 쌍 준비는 한 보고서가 실패해도 나머지를 살리려고 exit 0으로 끝난다. index.js가 남긴
+# prepare-failed.json으로 어느 보고서가 왜 실패했는지 회의 날짜당 한 번 [ALERT]를 보낸다.
+# 날짜 선택과 표식 규칙은 notify_review_needed와 같다.
+notify_prepare_failed() {
+  local pair_root=${OUTPUT_DIR:-out} file dir detail alert
+  [[ "$pair_root" = /* ]] || pair_root="$ROOT/$pair_root"
+  pair_root="$pair_root/pairs"
+  local -a files=("$pair_root"/*/prepare-failed.json)
+  [[ -z "${MEETING_DATE:-}" ]] || files=("$pair_root/$MEETING_DATE/prepare-failed.json")
+  for file in "${files[@]}"; do
+    [[ -f "$file" ]] || continue
+    dir=${file%/*}
+    [[ -e "$dir/prepare-failed.notified" ]] && continue
+    if ! detail=$(node -e '
+      const j = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+      console.log(`${j.meetingDate} ${j.failures.map((f) => `depth${f.depth} ${f.code}`).join(", ")}`);
+    ' "$file" 2>/dev/null); then
+      detail="${dir##*/} (prepare-failed.json 읽기 실패)"
+    fi
+    alert="[ALERT] $(date '+%F %T') redmine 주간 보고서 준비 실패 — ${detail} (로그: $ROOT/out/cron.log)"
+    send_alert "$alert" critical "Redmine 보고서 준비 실패" "$detail"
+    : > "$dir/prepare-failed.notified" || true
+  done
+  return 0
+}
+
 if [[ $status -ne 0 ]]; then
   alert="[ALERT] $(date '+%F %T') redmine 보고 실패 — MODE=${MODE} exit=${status} (로그: $ROOT/out/cron.log)"
   send_alert "$alert" critical "Redmine 보고 실패" "MODE=${MODE} exit=${status}"
 elif [[ "$MODE" == weekly-pair-publish ]]; then
   notify_review_needed || true
+elif [[ "$MODE" == weekly-pair-prepare ]]; then
+  notify_prepare_failed || true
 fi
 
 # 알림 표식까지 반영하되, 색인 실패는 보고서 결과나 기존 알림을 바꾸지 않는다.
