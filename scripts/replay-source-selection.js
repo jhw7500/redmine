@@ -1,7 +1,7 @@
 // Offline only: no provider invocation, live git verification, or publish state.
 const fs = require('node:fs');
 const path = require('node:path');
-const {readSnapshot, sha256} = require('../lib/report-artifact');
+const {hashObject, readSnapshot, sha256} = require('../lib/report-artifact');
 const {assertRunInputs, writeImmutableArtifact} = require('../lib/report-run');
 const {buildFactCatalog} = require('../lib/fact-catalog');
 const {annotateFactReferences, expandFactReferences} = require('../lib/fact-references');
@@ -18,6 +18,21 @@ function summarize(validation) {
     counts[issue.code] = (counts[issue.code] || 0) + 1;
   }
   return {status:validation.status,errors,warnings};
+}
+
+// A stored selection run is judged against the report its own selection renders, as in index.js.
+// Drafts of other generation methods have no selection and keep the source-wide verdict check.
+function storedVerdictProjection(state, read, snapshot, catalog, coverage) {
+  if (state.generationMethod !== 'source_selection' || state.sourceSelectionProfile) return undefined;
+  const evidence = read('source-selection.json');
+  const source = annotateSourceCoverageReferences(annotateFactReferences(snapshot.rawContent,catalog),coverage);
+  const records = buildSourceRecords(snapshot,source,coverage);
+  if (hashObject(evidence) !== state.sourceSelectionHash || records.recordsHash !== state.sourceRecordsHash) {
+    throw new Error('Stored source selection does not match its run state');
+  }
+  return expandFactReferences(renderSourceSelection(records,evidence.selection,{
+    fallback:evidence.origin === 'deterministic_fallback',reportDepth:state.reportDepth,renderVersion:evidence.renderVersion,
+  }),catalog);
 }
 
 function replaySnapshot({snapshotPath, draftPath, categories, outputDir, reportDepth = 3}) {
@@ -40,7 +55,9 @@ function replaySnapshot({snapshotPath, draftPath, categories, outputDir, reportD
   const options = {meetingDate:snapshot.meetingDate,reportDepth,snapshotHash:snapshot.contentHash,
     sectionHeader:records.heading,repos:{},knownPaths:coverage.knownPaths,
     sourceCoverageMode:'required_sections_notion_advisory_v2'};
-  const result = validateV2ReportContract(snapshot.rawContent,annotatedContent,catalog,coverage,options);
+  const result = validateV2ReportContract(snapshot.rawContent,annotatedContent,catalog,coverage,{
+    ...options,verdictProjection:annotatedContent,
+  });
   const validation = enforceSourceSelectionStatus(result.validation,'source_selection',{
     records, evidence:{origin:'deterministic_fallback',selection}, reportDepth,
   });
@@ -56,6 +73,7 @@ function replaySnapshot({snapshotPath, draftPath, categories, outputDir, reportD
     },oldCoverage);
     previous = validateV2ReportContract(snapshot.rawContent,fs.readFileSync(draftPath,'utf8'),oldCatalog,oldCoverage,{
       ...options,reportDepth:state.reportDepth,knownPaths:oldCoverage?.knownPaths,sourceCoverageMode:state.sourceCoverageMode,
+      verdictProjection:storedVerdictProjection(state,read,snapshot,oldCatalog,oldCoverage),
     }).validation;
   }
   const summary = {schemaVersion:1,offlineOnly:true,aiCalls:0,liveStatusVerified:false,
