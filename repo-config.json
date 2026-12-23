@@ -369,7 +369,7 @@
     "codexModel": "gpt-5.6-sol",
     "aiEffort": "low",
     "aiGenerationScope": "whole",
-    "aiMaxInputChars": 100000,
+    "aiMaxInputChars": 150000,
     "aiTimeoutMs": 300000,
     "reportDepth": 2
   },
