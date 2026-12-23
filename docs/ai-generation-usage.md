@@ -66,7 +66,7 @@ AI 설정은 환경변수가 `repo-config.json`의 `defaults`보다 우선한다
 | `AI_GENERATION_METHOD` | `freeform`, `source_selection` | `freeform` | 문장 재작성 또는 원문 ID 선택 후 코드 렌더링. 잘못된 값은 호출 전에 차단한다. |
 | `SOURCE_SELECTION_FALLBACK` | `0`, `1` | `1` | `source_selection`에서만 실행/JSON 선택 실패 시 원문 대체본을 만든다. 검증 실패는 우회하지 않는다. |
 | `REPORT_DEPTH` | `1`, `2`, `3`, `4` | `2` | 1=요약, 2=표준, 3=중간, 4=상세다. |
-| `AI_MAX_INPUT_CHARS` | 양의 정수 | `100000` | 호출별 전체 prompt 문자 수 상한이다. 초과하면 CLI를 실행하지 않는다. |
+| `AI_MAX_INPUT_CHARS` | 양의 정수 | `150000` | 호출별 전체 prompt 문자 수 상한이다. 초과하면 CLI를 실행하지 않는다. |
 | `AI_TIMEOUT_MS` | 양의 정수 | `300000` | AI 단일 호출 timeout이다. `project` 전체가 아니라 각 파트에 적용된다. |
 | `AI_MAX_BUDGET_USD` | 양수 | 미설정 | Claude CLI에만 `--max-budget-usd`로 전달한다. |
 | `CLAUDE_CLI` | 실행 파일 경로/이름 | `claude` | Claude CLI를 바꿀 때 사용한다. |
