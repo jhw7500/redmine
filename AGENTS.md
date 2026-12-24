@@ -14,7 +14,7 @@ git 커밋/PR·Notion KB·세션 요약을 수집 → AI로 보고서 초안 생
 | `lib/` | 수집(`collector.js`, `notion-collector.js`, `collect-notion-api.js`), 선택(`source-selection*.js`), 검증(`fact-*.js`, `open-issue-verifier.js`), 게시·**쓰기**(`publisher.js`, `weekly-pipeline.js`, `notion-issue-publisher.js` — Redmine 이슈 생성, `scaffold-month.js` — 위키 페이지 생성) |
 | `lib/__tests__/` | `node --test` 테스트 (`*.test.js`). fixture 빌더는 `helpers/`, 정적 JSON은 `fixtures/` |
 | `run-*-env.sh` | `.env`를 읽어 `index.js`를 특정 `MODE`로 실행하는 래퍼 (cron도 이 경로) |
-| `run-scaffold-month.sh`, `scaffold-month.js` | 월간 회의 페이지 **스캐폴딩 — Redmine 위키에 쓴다** (아래 안전 경계 참조). cron이 매월 1일 실행. 페이지나 시작 페이지를 하나라도 쓰지 못하면 exit 1로 끝나고 설정된 Telegram/Slack 알림을 보낸다(`DRY_RUN=1`이면 보내지 않음). 다시 실행하면 빠진 페이지만 만든다 |
+| `run-scaffold-month.sh`, `scaffold-month.js` | 월간 회의 페이지 **스캐폴딩 — Redmine 위키에 쓴다** (아래 안전 경계 참조). cron이 매월 1일 실행. 페이지나 시작 페이지를 하나라도 쓰지 못하거나 `.env`를 읽지 못하면 실패로 끝나고 설정된 Telegram/Slack 알림을 보낸다(`DRY_RUN=1`이면 보내지 않음). 다시 실행하면 빠진 페이지만 만든다 |
 | `scripts/` | 보조 도구 (잠금 `run-with-lock.sh`, 재생 `replay-source-selection.js`, 알림 확인 `redmine-alert.sh`, 래퍼가 함께 쓰는 알림 보내기 `send-alert.sh`). `scripts/*-test.js`는 `node --test` 스위트가 **아니다**: `leader-highlight-test.js`는 추적 파일 `repo-config.json`을 임시 수정 후 복원하고(중단 시 작업본 오염), `depth-test.js`·`ai-provider-scope-spike.js`는 AI 호출 비용이 든다 |
 | `repo-config.json` | 수집 대상 repo 목록·depth 프로파일. `repos[].path`가 로컬 체크아웃 경로 |
 | `templates/` | 섹션/페이지 Markdown 템플릿 |

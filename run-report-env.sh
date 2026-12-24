@@ -23,11 +23,25 @@ if [[ ${SNAPSHOT_PATH+x} ]]; then
   _requested_snapshot_path=$SNAPSHOT_PATH
 fi
 
+# 알림 자격증명 읽기(repowire_conf_value)와 알림 보내기(send_alert)
+# shellcheck source=scripts/send-alert.sh
+source "$ROOT/scripts/send-alert.sh"
+
+# .env를 읽다가 멈추면 아래쪽의 실패 알림까지 가지 못한다. 읽는 동안만 걸어 두고 여기서 알린다.
+alert_env_failure() {
+  local status=$?
+  send_alert "[ALERT] $(date '+%F %T') redmine 설정(.env)을 읽지 못해 멈춤 — MODE=${MODE:-generate} exit=${status} (로그: $ROOT/out/cron.log)" \
+    critical "Redmine 설정 읽기 실패" "exit=${status}"
+  exit "$status"
+}
+
 if [[ -f "$ROOT/.env" ]]; then
+  trap alert_env_failure EXIT
   set -a
   # shellcheck disable=SC1091
   source "$ROOT/.env"
   set +a
+  trap - EXIT
 fi
 
 if [[ -n "$_requested_mode" ]]; then
@@ -134,10 +148,6 @@ fi
 
 export TZ=Asia/Seoul
 export PATH="/home/jhw/.nvm/versions/node/v24.12.0/bin:/home/jhw/.local/bin:$PATH"
-
-# 알림 자격증명 읽기(repowire_conf_value)와 알림 보내기(send_alert)
-# shellcheck source=scripts/send-alert.sh
-source "$ROOT/scripts/send-alert.sh"
 
 if [[ "$MODE" == weekly-pair-send || "$MODE" == weekly-draft-auto ]]; then
   export SLACK_BOT_TOKEN="${SLACK_BOT_TOKEN:-$(repowire_conf_value slack bot_token)}"
