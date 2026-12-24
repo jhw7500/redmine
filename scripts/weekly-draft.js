@@ -25,7 +25,7 @@ const USAGE = [
   "  eval-prepare <회의일>",
   "  check <회의일>",
   "  link <회의일> [<문서 번호|파일|주소> --under <draft.md 줄 번호> [--title <제목>] [--shared]]",
-  "  publish <회의일> [--unreviewed] [--provider codex|claude]",
+  "  publish <회의일> [--unreviewed] [--preview <미리보기 번호>] [--provider codex|claude]",
   "  auto [회의일] [--no-publish]",
 ].join("\n");
 
@@ -99,11 +99,12 @@ function parseArgs(argv) {
     const args = rest.filter((arg) => arg !== "--unreviewed");
     const unreviewedCount = rest.length - args.length;
     if (unreviewedCount > 1) throw new UsageError("--unreviewed는 한 번만 지정할 수 있다");
-    const { options, positional } = parseOptions(args, ["--provider"]);
+    const { options, positional } = parseOptions(args, ["--provider", "--preview"]);
     if (positional.length !== 1) throw new UsageError("publish에는 회의일이 하나 필요하다");
     const provider = options.provider ? single(options, "provider", true) : "claude";
     if (provider !== "codex" && provider !== "claude") throw new UsageError(`--provider는 codex 또는 claude만 받는다: ${provider}`);
-    return { command, meetingDate: store.assertMeetingDate(positional[0]), provider, unreviewed: unreviewedCount === 1 };
+    if (unreviewedCount && options.preview) throw new UsageError("--preview는 승인 게시에만 쓴다. --unreviewed와 함께 쓰지 않는다");
+    return { command, meetingDate: store.assertMeetingDate(positional[0]), provider, unreviewed: unreviewedCount === 1, preview: options.preview && single(options, "preview", true) };
   }
   if (command === "auto") {
     const args = rest.filter((arg) => arg !== "--no-publish");
@@ -199,12 +200,12 @@ async function runPublish(config, args, io) {
   let settled = false;
   process.once("beforeExit", () => {
     if (settled) return;
-    io.stderr.write("승인 입력을 받지 못해 게시하지 않았다. 터미널에서 직접 실행해 y를 입력하거나, 작성자가 게시를 지시한 뒤 y를 표준 입력으로 넣는다.\n");
+    io.stderr.write("승인 입력을 받지 못해 게시하지 않았다. 터미널에서 직접 실행해 y를 입력하거나, 작성자가 게시를 지시한 뒤 --preview <번호>를 붙이고 y를 표준 입력으로 넣는다.\n");
     process.exitCode = 3;
   });
   let result;
   try {
-    result = await publishApproved(config, args.meetingDate, { provider: args.provider, unreviewed: args.unreviewed });
+    result = await publishApproved(config, args.meetingDate, { provider: args.provider, unreviewed: args.unreviewed, preview: args.preview });
   } finally {
     settled = true;   // 반환하든 던지든 update가 끝난 것이므로 beforeExit 처리기를 무장 해제한다
   }
