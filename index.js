@@ -33,6 +33,7 @@ const { pruneRunArtifacts } = require("./lib/report-run-pruner");
 const {
   blockingWarnings,
   isPublishable,
+  warningCodes,
 } = require("./lib/report-publishability");
 const {
   appendValidationRevision,
@@ -216,10 +217,7 @@ function assertPublishable(validation, config) {
   if (isPublishable(validation)) {
     if (validation.status === "WARNING") {
       // 어떤 경고를 수동 확인해야 하는지 cron 로그만 보고 알 수 있어야 한다.
-      const codes = (validation.issues || [])
-        .filter((issue) => issue.severity === "warning")
-        .map((issue) => issue.code)
-        .join(", ");
+      const codes = warningCodes(validation.issues);
       console.warn(
         `[validation] WARNING${codes ? `(${codes})` : ""} — 게시를 막는 항목은 없습니다. 경고는 수동 확인이 필요합니다.`
       );
@@ -1941,6 +1939,7 @@ async function main(config = loadConfig()) {
       return runWeeklyPublish(config, meetingDate);
     case "weekly-pair-prepare": {
       const pairs = require("./lib/weekly-report-pair");
+      runAutomaticPrune(config);
       const result = await pairs.prepareWeeklyPair(config, meetingDate);
       console.log(pairs.formatPreparedPairLog(result));
       return result;

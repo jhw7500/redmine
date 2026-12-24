@@ -218,7 +218,7 @@ OUTPUT_DIR/pairs/YYYY-MM-DD/
   slack-delivery/         # per-message intent/receipt; no bot credentials
 ```
 
-두 원본과 검증 자료는 함께 보관하며, OUTPUT_DIR 루트의 자동 run 정리 대상에 포함하지 않는다.
+두 원본은 계속 보관한다. 검증 자료가 든 `<보고서>/runs/`의 run은 보존기간(90일)이 지나면 자동으로 지우되, 반려된 보고서가 든 run은 남긴다.
 같은 회의일 재생성은 기존 pair를 덮어쓰지 않고 중단한다. 새 시도는 별도 OUTPUT_DIR을 쓰되,
 게시 실패·이미 게시된 보고서의 교체는 먼저 서버 상태와 이전 증거를 확인하고 별도 승인받는다.
 
@@ -432,7 +432,11 @@ Claude는 `--safe-mode --tools "" --no-session-persistence`, Codex는 격리된 
 상태에서 입력 상한, quota, timeout, CLI 실행 또는 빈 응답 오류가 발생하면 `generate`를 실패시키고
 raw 초안으로 대체하지 않는다. `update`는 기존처럼 별도 실행이지만 실패한 generate 뒤에는 게시 단계로 진행하지 않는다.
 AI-enabled schema v2 generate는 시도별 자료를 `out/runs/<date>/<run-id>/`에 저장한다.
-schema v2 generate 시작 전에는 90일이 지난 `ai_failed`·`complete`·`validation_failed` run을 자동 정리한다.
+schema v2 generate(`weekly-prepare` 포함)와 `weekly-pair-prepare`는 시작하기 전에 90일이 지난
+`ai_failed`·`complete`·`validation_failed` run을 자동 정리한다. `MODE=prune`까지 모두 `out/runs/`와 지난 주간 준비의
+`out/pairs/<회의일>/<보고서>/runs/`를 함께 본다. 주간 폴더의 보고서·스냅샷·manifest·게시 기록·Slack 전송 기록은
+`runs/` 밖에 있어 지우지 않는다. 반려된 보고서(`report.rejected.*`)와 그것을 그대로 게시한 게시본은 run 안에만 있으므로,
+주간 폴더에서는 게시했는지와 관계없이 그런 run을 통째로 남긴다. `out/runs/`의 반려된 보고서는 run과 함께 지운다.
 실행 중이거나 validation lock이 사용 중인 run, 비정상 경로·state 소유권, 심볼릭 링크는 삭제하지 않는다.
 실제 삭제는 validation lock을 끝까지 보유하고 검증된 날짜 디렉터리 아래에서 inode가 일치하는
 격리 run만 제거한다.
