@@ -15,7 +15,7 @@ const { startWeek, formatStartGuide, defaultMeetingDate } = require("../lib/week
 const USAGE = [
   "사용법: node scripts/weekly-draft.js <명령> [회의일] [옵션]",
   "  status",
-  "  start [회의일] [--refresh]",
+  "  start [회의일] [--from-meeting <건너뛴 회의일>] [--refresh]",
   "  seed <회의일> --final <경로> [--snapshot <경로>]",
   "  score <회의일> --candidate <경로> [--sources <경로>...] [--out <경로>]",
   "  eval-prepare <회의일>",
@@ -65,9 +65,10 @@ function parseArgs(argv) {
     const args = rest.filter((arg) => arg !== "--refresh");
     const refreshCount = rest.length - args.length;
     if (refreshCount > 1) throw new UsageError("--refresh는 한 번만 지정할 수 있다");
-    const { positional } = parseOptions(args, []);
+    const { options, positional } = parseOptions(args, ["--from-meeting"]);
     if (positional.length > 1) throw new UsageError("start에는 회의일이 하나까지만 받는다");
-    return { command, meetingDate: positional.length ? store.assertMeetingDate(positional[0]) : defaultMeetingDate(), refresh: refreshCount === 1 };
+    const fromMeeting = options["from-meeting"] && store.assertMeetingDate(single(options, "from-meeting", true));
+    return { command, meetingDate: positional.length ? store.assertMeetingDate(positional[0]) : defaultMeetingDate(), refresh: refreshCount === 1, fromMeeting };
   }
   if (command === "eval-prepare" || command === "check") {
     const { positional } = parseOptions(rest, []);
@@ -117,12 +118,17 @@ function runSeed(outputDir, args, io) {
   return 0;
 }
 
+function warnIfUnapproved(outputDir, meetingDate, io) {
+  if (store.isUnapproved(outputDir, meetingDate)) io.stderr.write(`${meetingDate} 최종본은 승인 전에 올린 글이다. 채점 결과는 참고로만 쓴다.\n`);
+}
+
 function runScore(outputDir, args, io) {
   const finalFile = store.weekFile(outputDir, args.meetingDate, "final");
   if (!fs.existsSync(finalFile)) {
     io.stderr.write(`${args.meetingDate}의 final.md가 없다: ${finalFile}\n`);
     return 1;
   }
+  warnIfUnapproved(outputDir, args.meetingDate, io);
   const target = fs.readFileSync(finalFile, "utf8");
   const candidate = fs.readFileSync(args.candidatePath, "utf8");
   const sourceTexts = args.sources ? args.sources.map((p) => fs.readFileSync(p, "utf8")) : null;
@@ -135,6 +141,7 @@ function runScore(outputDir, args, io) {
 function runEvalPrepare(outputDir, args, io) {
   const guidePath = path.resolve(__dirname, "../docs/weekly-report-writing-guide.md");
   const { dir } = prepareEval(outputDir, args.meetingDate, { guidePath });
+  warnIfUnapproved(outputDir, args.meetingDate, io);
   io.stdout.write(`${dir}\n`);
   return 0;
 }
@@ -147,7 +154,7 @@ function runCheckCommand(outputDir, args, io) {
 
 async function runStart(config, args, io) {
   try {
-    await startWeek(config, args.meetingDate, { refresh: args.refresh });
+    await startWeek(config, args.meetingDate, { refresh: args.refresh, fromMeeting: args.fromMeeting });
   } catch (error) {
     if (error.code === "WEEKLY_SNAPSHOT_EXISTS") {
       io.stderr.write("이미 수집한 스냅샷이 있다. 새로 수집하려면 --refresh를 붙인다.\n");

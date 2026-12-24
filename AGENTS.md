@@ -50,6 +50,7 @@ DRY_RUN=1 TARGET_MONTH=YYYY-MM ./run-scaffold-month.sh
 
 # 화요일 초안 게시. 절차는 docs/weekly-draft-procedure.md
 ./run-weekly-draft-env.sh start [회의일]          # 수집 → out/weekly/<회의일>/snapshot.json (서버 쓰기 없음)
+./run-weekly-draft-env.sh start <회의일> --from-meeting <건너뛴 회의일>   # 지난 회의를 건너뛰었으면 그 주부터 함께 수집
 node scripts/weekly-draft.js check <회의일>       # 점검 → check.md (표시만)
 node scripts/weekly-draft.js status              # out/weekly/INDEX.md
 ./run-weekly-draft-env.sh publish <회의일> --unreviewed   # 묻지 않고 빈 섹션에 승인: 없음으로 게시 + 발표노트 Redmine 이슈 생성 (서버 쓰기)
@@ -113,7 +114,7 @@ Notion KB 항목의 `tags`에 **`발표노트`** 를 붙이면, 주간 보고 �
 Redmine `advance-development-team` 프로젝트의 **작업(Issue)**으로 자동 등록되고, 조현우 섹션 말미
 `**발표노트(상세)**` 블록에 `#이슈번호`로 링크된다.
 
-- 대상: KB 항목 중 `발표노트` 태그 + 보고 기간(created_time) 내. `PRESENTATION_NOTE_MODE=auto`이면 태그가 없어도 점수가 `PRESENTATION_NOTE_THRESHOLD`(기본 5) 이상인 자동 후보까지 등록한다.
+- 대상: KB 항목 중 `발표노트` 태그 + 보고 기간(created_time) 내. `PRESENTATION_NOTE_MODE=auto`이면 태그가 없어도 점수가 `PRESENTATION_NOTE_THRESHOLD`(기본 5) 이상인 자동 후보까지 등록한다. `--unreviewed` 게시는 `auto`여도 태그가 붙은 것만 등록한다.
 - 보고 depth와 무관하게 `PRESENTATION_NOTE_MODE`로 제어한다. `off`이면 생성·완료 종료를 하지 않는다.
 - 본문: Notion 페이지 전체를 Markdown으로 변환해 이슈 설명에 수록.
 - 중복방지: 이슈 설명의 `Notion-Page-Id: <id>` 마커로 조회 → 있으면 재사용(재생성 안 함).
