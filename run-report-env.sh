@@ -30,7 +30,7 @@ source "$ROOT/scripts/send-alert.sh"
 # .env를 읽다가 멈추면 아래쪽의 실패 알림까지 가지 못한다. 읽는 동안만 걸어 두고 여기서 알린다.
 alert_env_failure() {
   local status=$?
-  send_alert "[ALERT] $(date '+%F %T') redmine 설정(.env)을 읽지 못해 멈춤 — MODE=${MODE:-generate} exit=${status} (로그: $ROOT/out/cron.log)" \
+  send_alert "[ALERT] $(date '+%F %T') redmine 설정(.env)을 읽지 못해 멈춤 — MODE=${_requested_mode:-${MODE:-generate}} exit=${status} (로그: $ROOT/out/cron.log)" \
     critical "Redmine 설정 읽기 실패" "exit=${status}"
   exit "$status"
 }
