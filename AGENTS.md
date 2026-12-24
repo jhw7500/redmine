@@ -53,6 +53,8 @@ DRY_RUN=1 TARGET_MONTH=YYYY-MM ./run-scaffold-month.sh
 ./run-weekly-draft-env.sh start <회의일> --from-meeting <건너뛴 회의일>   # 지난 회의를 건너뛰었으면 그 주부터 함께 수집
 node scripts/weekly-draft.js check <회의일>       # 점검 → check.md (표시만)
 node scripts/weekly-draft.js status              # out/weekly/INDEX.md
+./run-weekly-draft-env.sh link <회의일>           # 링크할 만한 문서 후보 (서버 쓰기 없음)
+./run-weekly-draft-env.sh link <회의일> <문서 번호|파일|주소> --under <줄>   # 고른 문서를 draft.md에 링크. 파일이면 Redmine 파일 탭에 올린다 (서버 쓰기)
 ./run-weekly-draft-env.sh publish <회의일> --unreviewed   # 묻지 않고 빈 섹션에 승인: 없음으로 게시 + 발표노트 Redmine 이슈 생성 (서버 쓰기)
 ./run-weekly-draft-env.sh auto [회의일] --no-publish      # 자동 초안 연습: 수집·작성·점검만. 게시와 Slack 전송 없음 (Claude 사용량이 든다)
 MODE=weekly-draft-auto ./run-report-env.sh               # 화요일 크론용: 초안을 만들어 승인: 없음으로 게시 + 발표노트 Redmine 이슈 생성 + Slack 개인 메시지 (서버 쓰기)
@@ -71,6 +73,7 @@ MODE=weekly-draft-auto ./run-report-env.sh               # 화요일 크론용: 
   - `./run-weekly-draft-env.sh publish <회의일> --unreviewed` — Redmine 위키 게시(`승인: 없음`) + 발표노트 Redmine 이슈 생성. 작성자가 그 주 초안을 요청하면 그 요청이 이 게시의 승인을 겸한다(작성자 결정, 2026-12-24). 위키의 작성자 섹션이 비어 있을 때만 쓴다
   - `./run-weekly-draft-env.sh publish <회의일>` — Redmine 위키 게시 + 발표노트 Redmine 이슈 생성(`MODE=update`와 같은 흐름). 미리보기(`n` 입력)도 cron 잠금을 잡으므로 수요일 06:05~07:05에는 실행하지 않는다. 미리보기와 등록될 발표노트 목록을 작성자에게 보여 주고, 작성자가 그것을 보고 게시를 지시하기 전에는 `y`를 넣지 않는다. 그 뒤 `draft.md`를 고치거나 다시 수집했으면 다시 보여 준다(`docs/weekly-draft-procedure.md` 10절)
   - `MODE=weekly-draft-auto`와 `--no-publish` 없는 `./run-weekly-draft-env.sh auto` — 위 `--unreviewed` 게시와 같은 흐름 + 작성자 Slack 개인 대화 전송. 화요일 크론 실행은 작성자 결정(2026-12-24)이 승인을 겸한다. 세션에서 손으로 실행하는 것은 작성자가 그 주 초안을 요청했을 때만 한다(`docs/weekly-draft-procedure.md` 14절)
+  - `./run-weekly-draft-env.sh link <회의일> <파일> --under <줄>` — Redmine 파일 탭에 업로드. 작성자가 그 파일을 링크하라고 한 뒤에만 실행한다(`docs/weekly-draft-procedure.md` 10.3절). 번호나 주소를 주면 로컬 `draft.md`만 바꾼다
   - `--dry-run` 없는 `node lib/notion-issue-publisher.js` — Redmine 이슈 생성
   - `DRY_RUN=1` 없는 `run-scaffold-month.sh` / `node scaffold-month.js` — Redmine 위키 페이지·시작 페이지 인덱스 PUT. **`FORCE=1`은 이미 있는 페이지를 덮어써 기존 내용이 소실된다**
   - `MODE=prune PRUNE_APPLY=1` — `out/` run 산출물 실제 삭제 (로컬이지만 되돌릴 수 없음)
