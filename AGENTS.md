@@ -20,7 +20,7 @@ git 커밋/PR·Notion KB·세션 요약을 수집 → AI로 보고서 초안 생
 | `templates/` | 섹션/페이지 Markdown 템플릿 |
 | `docs/` | `superpowers/specs/`·`superpowers/plans/`(설계·계획), `01-plan`~`04-report`(산출물) |
 | `out/` | 생성 산출물·run 스냅샷·`cron.log`. git 비추적 |
-| `run-weekly-draft-env.sh`, `scripts/weekly-draft.js`, `lib/weekly-draft-*.js` | 화요일 초안을 먼저 게시하고 작성자 확인 뒤 승인 게시. 절차는 `docs/weekly-draft-procedure.md`, 산출물은 `out/weekly/<회의일>/`, 현황은 `out/weekly/INDEX.md` |
+| `run-weekly-draft-env.sh`, `scripts/weekly-draft.js`, `lib/weekly-draft-*.js` | 화요일 초안을 먼저 게시하고 작성자 확인 뒤 승인 게시. 절차는 `docs/weekly-draft-procedure.md`, 산출물은 `out/weekly/<회의일>/`, 현황은 `out/weekly/INDEX.md`. 자동 실행은 `lib/weekly-draft-auto*.js` |
 
 ## 실행 / 검증 명령 (저장소 루트에서)
 
@@ -54,6 +54,8 @@ DRY_RUN=1 TARGET_MONTH=YYYY-MM ./run-scaffold-month.sh
 node scripts/weekly-draft.js check <회의일>       # 점검 → check.md (표시만)
 node scripts/weekly-draft.js status              # out/weekly/INDEX.md
 ./run-weekly-draft-env.sh publish <회의일> --unreviewed   # 묻지 않고 빈 섹션에 승인: 없음으로 게시 + 발표노트 Redmine 이슈 생성 (서버 쓰기)
+./run-weekly-draft-env.sh auto [회의일] --no-publish      # 자동 초안 연습: 수집·작성·점검만. 게시와 Slack 전송 없음 (Claude 사용량이 든다)
+MODE=weekly-draft-auto ./run-report-env.sh               # 화요일 크론용: 초안을 만들어 승인: 없음으로 게시 + 발표노트 Redmine 이슈 생성 + Slack 개인 메시지 (서버 쓰기)
 ./run-weekly-draft-env.sh publish <회의일>        # 승인 질문에 y를 답하면 Redmine 위키 게시 + 발표노트 Redmine 이슈 생성 (서버 쓰기)
 ```
 
@@ -68,6 +70,7 @@ node scripts/weekly-draft.js status              # out/weekly/INDEX.md
   - `MODE=weekly-pair-send` (`run-weekly-pair-env.sh send`) — Slack 전송
   - `./run-weekly-draft-env.sh publish <회의일> --unreviewed` — Redmine 위키 게시(`승인: 없음`) + 발표노트 Redmine 이슈 생성. 작성자가 그 주 초안을 요청하면 그 요청이 이 게시의 승인을 겸한다(작성자 결정, 2026-12-24). 위키의 작성자 섹션이 비어 있을 때만 쓴다
   - `./run-weekly-draft-env.sh publish <회의일>` — Redmine 위키 게시 + 발표노트 Redmine 이슈 생성(`MODE=update`와 같은 흐름). 미리보기(`n` 입력)도 cron 잠금을 잡으므로 수요일 06:05~07:05에는 실행하지 않는다. 미리보기와 등록될 발표노트 목록을 작성자에게 보여 주고, 작성자가 그것을 보고 게시를 지시하기 전에는 `y`를 넣지 않는다. 그 뒤 `draft.md`를 고치거나 다시 수집했으면 다시 보여 준다(`docs/weekly-draft-procedure.md` 10절)
+  - `MODE=weekly-draft-auto`와 `--no-publish` 없는 `./run-weekly-draft-env.sh auto` — 위 `--unreviewed` 게시와 같은 흐름 + 작성자 Slack 개인 대화 전송. 화요일 크론 실행은 작성자 결정(2026-12-24)이 승인을 겸한다. 세션에서 손으로 실행하는 것은 작성자가 그 주 초안을 요청했을 때만 한다(`docs/weekly-draft-procedure.md` 14절)
   - `--dry-run` 없는 `node lib/notion-issue-publisher.js` — Redmine 이슈 생성
   - `DRY_RUN=1` 없는 `run-scaffold-month.sh` / `node scaffold-month.js` — Redmine 위키 페이지·시작 페이지 인덱스 PUT. **`FORCE=1`은 이미 있는 페이지를 덮어써 기존 내용이 소실된다**
   - `MODE=prune PRUNE_APPLY=1` — `out/` run 산출물 실제 삭제 (로컬이지만 되돌릴 수 없음)
@@ -75,7 +78,7 @@ node scripts/weekly-draft.js status              # out/weekly/INDEX.md
 - `.env`(`REDMINE_API_KEY`, `NOTION_API_KEY` 등)는 커밋 금지. 로그·예시·이슈 본문에 값을 옮기지 않는다.
 - `out/`은 지우거나 재생성하기 전에 내용을 본다.
 - 이 저장소는 공개 저장소다. 실제 보고서 문장·측정값·고객 관련 문장을 추적 파일(문서, 테스트, fixture)에 넣지 않는다. 실제 자료는 `out/` 아래에만 둔다.
-- cron이 같은 래퍼(수요일 주간 pair prepare→send, 매월 1일 scaffold. 수요일 publish auto는 2026-12-09부터 crontab에서 꺼져 있다)를 돌린다. 래퍼·`repo-config.json`·`.env` 키를 바꾸면 다음 cron 실행에 영향이 있음을 보고에 명시하고, 잠금(`out/report-run.lock`, 충돌 시 exit 75)이 걸린 시간대에는 수동 실행을 피한다.
+- cron이 같은 래퍼(수요일 주간 pair prepare→send, 매월 1일 scaffold. 수요일 publish auto는 2026-12-09부터 crontab에서 꺼져 있다. 화요일 `MODE=weekly-draft-auto`가 켜져 있는지는 `crontab -l`로 확인한다)를 돌린다. 래퍼·`repo-config.json`·`.env` 키를 바꾸면 다음 cron 실행에 영향이 있음을 보고에 명시하고, 잠금(`out/report-run.lock`, 충돌 시 exit 75)이 걸린 시간대에는 수동 실행을 피한다.
 
 ## PR / 리뷰 워크플로
 
@@ -110,11 +113,11 @@ node scripts/weekly-draft.js status              # out/weekly/INDEX.md
 
 ## 발표노트 → Redmine 작업(Issue) 자동 등록
 
-Notion KB 항목의 `tags`에 **`발표노트`** 를 붙이면, 주간 보고 게시(update, 또는 `./run-weekly-draft-env.sh publish`의 `--unreviewed` 게시나 `y` 승인 뒤)에서 해당 노트가
+Notion KB 항목의 `tags`에 **`발표노트`** 를 붙이면, 주간 보고 게시(update, `./run-weekly-draft-env.sh publish`의 `--unreviewed` 게시나 `y` 승인 뒤, 또는 자동 초안)에서 해당 노트가
 Redmine `advance-development-team` 프로젝트의 **작업(Issue)**으로 자동 등록되고, 조현우 섹션 말미
 `**발표노트(상세)**` 블록에 `#이슈번호`로 링크된다.
 
-- 대상: KB 항목 중 `발표노트` 태그 + 보고 기간(created_time) 내. `PRESENTATION_NOTE_MODE=auto`이면 태그가 없어도 점수가 `PRESENTATION_NOTE_THRESHOLD`(기본 5) 이상인 자동 후보까지 등록한다. `--unreviewed` 게시는 `auto`여도 태그가 붙은 것만 등록한다.
+- 대상: KB 항목 중 `발표노트` 태그 + 보고 기간(created_time) 내. `PRESENTATION_NOTE_MODE=auto`이면 태그가 없어도 점수가 `PRESENTATION_NOTE_THRESHOLD`(기본 5) 이상인 자동 후보까지 등록한다. `--unreviewed` 게시와 자동 초안은 `auto`여도 태그가 붙은 것만 등록한다.
 - 보고 depth와 무관하게 `PRESENTATION_NOTE_MODE`로 제어한다. `off`이면 생성·완료 종료를 하지 않는다.
 - 본문: Notion 페이지 전체를 Markdown으로 변환해 이슈 설명에 수록.
 - 중복방지: 이슈 설명의 `Notion-Page-Id: <id>` 마커로 조회 → 있으면 재사용(재생성 안 함).

@@ -11,6 +11,7 @@ const { prepareEval } = require("../lib/weekly-draft-eval");
 const { runCheck } = require("../lib/weekly-draft-check");
 const { publishApproved } = require("../lib/weekly-draft-publish");
 const { startWeek, formatStartGuide, defaultMeetingDate } = require("../lib/weekly-draft-start");
+const { autoDraft } = require("../lib/weekly-draft-auto");
 
 const USAGE = [
   "사용법: node scripts/weekly-draft.js <명령> [회의일] [옵션]",
@@ -21,6 +22,7 @@ const USAGE = [
   "  eval-prepare <회의일>",
   "  check <회의일>",
   "  publish <회의일> [--unreviewed] [--provider codex|claude]",
+  "  auto [회의일] [--no-publish]",
 ].join("\n");
 
 class UsageError extends Error {}
@@ -84,6 +86,13 @@ function parseArgs(argv) {
     const provider = options.provider ? single(options, "provider", true) : "claude";
     if (provider !== "codex" && provider !== "claude") throw new UsageError(`--provider는 codex 또는 claude만 받는다: ${provider}`);
     return { command, meetingDate: store.assertMeetingDate(positional[0]), provider, unreviewed: unreviewedCount === 1 };
+  }
+  if (command === "auto") {
+    const args = rest.filter((arg) => arg !== "--no-publish");
+    if (rest.length - args.length > 1) throw new UsageError("--no-publish는 한 번만 지정할 수 있다");
+    const { positional } = parseOptions(args, []);
+    if (positional.length > 1) throw new UsageError("auto에는 회의일이 하나까지만 받는다");
+    return { command, meetingDate: positional.length ? store.assertMeetingDate(positional[0]) : defaultMeetingDate(), publish: args.length === rest.length };
   }
   if (command === "seed" || command === "score") {
     const allowed = command === "seed" ? ["--final", "--snapshot"] : ["--candidate", "--sources", "--out"];
@@ -189,6 +198,12 @@ async function runPublish(config, args, io) {
   return 3;
 }
 
+async function runAuto(config, args, io) {
+  const { status, messagePath } = await autoDraft(config, args.meetingDate, { publish: args.publish });
+  io.stdout.write(`${args.meetingDate} 자동 초안: ${status}${messagePath ? ` (알린 내용: ${messagePath})` : ""}\n`);
+  return 0;
+}
+
 async function runWeeklyWriter(config, args, io) {
   const outputDir = config.env.outputDir;
   fs.mkdirSync(outputDir, { recursive: true });
@@ -200,6 +215,7 @@ async function runWeeklyWriter(config, args, io) {
     if (lock.status !== 0) return lock.status ?? 1;
     if (args.command === "start") return await runStart(config, args, io);
     if (args.command === "publish") return await runPublish(config, args, io);
+    if (args.command === "auto") return await runAuto(config, args, io);
     return runSeed(outputDir, args, io);
   } finally {
     fs.closeSync(fd);
@@ -220,7 +236,7 @@ async function main(argv, io = { stdout: process.stdout, stderr: process.stderr 
   try {
     const config = loadConfig();
     const outputDir = config.env.outputDir;
-    if (["start", "publish", "seed"].includes(args.command)) return await runWeeklyWriter(config, args, io);
+    if (["start", "publish", "seed", "auto"].includes(args.command)) return await runWeeklyWriter(config, args, io);
     if (args.command === "status") return runStatus(outputDir, io);
     if (args.command === "eval-prepare") return runEvalPrepare(outputDir, args, io);
     if (args.command === "check") return runCheckCommand(outputDir, args, io);
