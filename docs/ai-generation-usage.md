@@ -193,7 +193,7 @@ OUTPUT_DIR=/absolute/path/source-selection-pilot node index.js
 - 이 입력이 `AI_MAX_INPUT_CHARS`를 넘으면 `↳ 변경:` 줄을 더 빼고, 그래도 넘으면 `↳`로 시작하는 나머지 줄도 모두 뺀다. 항목 제목과 적용 조건은 항상 남긴다. 줄였을 때는 `[selection] AI 입력` 로그에 전후 길이를 남긴다. 뺀 줄도 원문 레코드와 완성된 보고서에는 그대로 남는다. 다 빼도 넘으면 `AI_INPUT_LIMIT`로 실패한다.
 - 팀 요약의 AI 입력에는 함께 고를 수 없는 항목을 `exclusiveGroups` 묶음으로 적고, 같은 묶음의 항목을 동시에 고르지 않게 한다. 원문 레코드에는 항목별 `conflictingIds`가 그대로 남고, 선택 검증도 이 값을 쓴다. render version 1~3으로 봉인한 기록의 입력에는 예전처럼 `conflictingIds`를 적는다.
 - 정상 AI 응답은 JSON만 허용한다. 존재하지 않는 ID, 다른 카테고리의 ID, 중복, 누락된 섹션, 추가 문장·필드는 거부한다.
-- depth 보고서의 AI 선택은 섹션마다 테마 1~4개, 테마마다 항목 1~3개, 섹션 전체로 최대 9개다. 벗어나면 잘못된 선택으로 처리한다.
+- depth 보고서의 AI 선택은 섹션마다 테마 1~4개, 섹션 전체로 항목 최대 9개다. 벗어나면 잘못된 선택으로 처리한다.
 - `LEADER_HIGHLIGHT`와 `LEADER_HIGHLIGHT_MAX`를 프롬프트 및 선택 검증에 적용한다. 강조가 꺼져 있거나 전체 선택의 강조 개수가 상한을 넘으면 잘못된 선택으로 처리한다. 상한 `0`은 기존 설정대로 무제한이다. 재검증·게시에서도 현재 강조 정책을 다시 검사한다.
 - 강조 대상 분야와 중요도는 `reportFilter.leaderHighlight.guidance`를 따른다. 안내가 비어 있으면 특정 분야로 제한하지 않고 주요 성과·이슈를 기본 기준으로 사용한다.
 - depth 보고서에서 AI가 잘못된 선택 JSON을 답하면 같은 provider·model에 같은 프롬프트로 한 번만 더 요청한다. 두 번째 요청이 실패하면 첫 답을 기준으로 fallback한다. 팀 요약과 `SOURCE_SELECTION_FALLBACK=0`에서는 다시 요청하지 않는다.
