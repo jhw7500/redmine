@@ -77,7 +77,7 @@ MODE=weekly-draft-auto ./run-report-env.sh               # 수요일 09:00 크�
   - `--dry-run` 없는 `node lib/notion-issue-publisher.js` — Redmine 이슈 생성
   - `DRY_RUN=1` 없는 `run-scaffold-month.sh` / `node scaffold-month.js` — Redmine 위키 페이지·시작 페이지 인덱스 PUT. **`FORCE=1`은 이미 있는 페이지를 덮어써 기존 내용이 소실된다**
   - `MODE=prune PRUNE_APPLY=1` — `out/` run 산출물 실제 삭제 (로컬이지만 되돌릴 수 없음)
-- "서버 쓰기 없음"의 범위: `MODE=generate`(및 `weekly-prepare`/`weekly-pair-prepare`)는 Redmine에 게시하지 않지만, ① AI/source-selection 생성 경로(v2)는 `PRUNE_APPLY`와 **무관하게** 보존기간(`RUN_ARTIFACT_RETENTION_DAYS`, 기본 90일)이 지난 terminal run을 `out/`에서 자동 삭제하고(`weekly-pair-prepare`는 `out/pairs/<회의일>/<보고서>/runs/`까지), ② 래퍼가 실패하면 설정된 Telegram/Slack 알림을 원격 전송한다. `weekly-pair-prepare`는 종료 코드가 0이어도 depth2·3 보고서가 실패했으면 회의 날짜당 한 번 알림을 보낸다. 팀 요약 실패는 이 알림에 포함하지 않는다.
+- "서버 쓰기 없음"의 범위: `MODE=generate`(및 `weekly-prepare`/`weekly-pair-prepare`)는 Redmine에 게시하지 않지만, ① 세 MODE의 AI/source-selection 생성 경로(v2)는 모두 `PRUNE_APPLY`와 **무관하게** 보존기간(`RUN_ARTIFACT_RETENTION_DAYS`, 기본 90일)이 지난 terminal run을 `out/runs/`와 `out/pairs/<회의일>/<보고서>/runs/`에서 자동 삭제하고(주간 폴더에서 반려된 보고서가 든 run은 남긴다), ② 래퍼가 실패하면 설정된 Telegram/Slack 알림을 원격 전송한다. `weekly-pair-prepare`는 종료 코드가 0이어도 depth2·3 보고서가 실패했으면 회의 날짜당 한 번 알림을 보낸다. 팀 요약 실패는 이 알림에 포함하지 않는다.
 - `.env`(`REDMINE_API_KEY`, `NOTION_API_KEY` 등)는 커밋 금지. 로그·예시·이슈 본문에 값을 옮기지 않는다.
 - `out/`은 지우거나 재생성하기 전에 내용을 본다.
 - 이 저장소는 공개 저장소다. 실제 보고서 문장·측정값·고객 관련 문장을 추적 파일(문서, 테스트, fixture)에 넣지 않는다. 실제 자료는 `out/` 아래에만 둔다.
