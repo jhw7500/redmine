@@ -47,7 +47,7 @@ if [[ "${1:-}" == auto && -z "${SLACK_BOT_TOKEN:-}" && -f "$HOME/.repowire/confi
 fi
 
 case "${1:-}" in
-  start|seed|publish|auto)
+  start|seed|publish|auto|link)
     exec bash "$ROOT/scripts/run-with-lock.sh" "$ROOT/out/report-run.lock" node "$ROOT/scripts/weekly-draft.js" "$@"
     ;;
   *)

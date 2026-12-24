@@ -259,6 +259,8 @@ Slack 전송 실패는 Redmine 재게시를 유발하지 않는다. 확인된 �
 
 ### 아티팩트·자료 링크를 보고서에 싣는 두 방법
 
+화요일 초안 절차에서는 아래 방법 대신 작성자가 고른 문서를 `link` 명령으로 넣는다(`docs/weekly-draft-procedure.md` 10.3절).
+
 **1. Notion `summary`에 직접 쓴다 (기본, 권장).** 보고서는 Notion 항목의 `summary`를
 그대로 `↳ 출처 요약:` 줄로 옮긴다(`lib/merger.js`). 따라서 Notion 정리 단계에서 해당
 주제의 `summary`에 아티팩트·자료 URL을 함께 써 두면 별도 등록 없이 보고서와 Slack에

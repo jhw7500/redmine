@@ -12,6 +12,9 @@ const { runCheck } = require("../lib/weekly-draft-check");
 const { publishApproved } = require("../lib/weekly-draft-publish");
 const { startWeek, formatStartGuide, defaultMeetingDate } = require("../lib/weekly-draft-start");
 const { autoDraft } = require("../lib/weekly-draft-auto");
+const { linkDocument } = require("../lib/weekly-draft-link");
+const { updateCandidates, renderCandidates } = require("../lib/weekly-draft-link-candidates");
+const { withoutLinks } = require("../lib/weekly-draft-link-lines");
 
 const USAGE = [
   "사용법: node scripts/weekly-draft.js <명령> [회의일] [옵션]",
@@ -21,6 +24,7 @@ const USAGE = [
   "  score <회의일> --candidate <경로> [--sources <경로>...] [--out <경로>]",
   "  eval-prepare <회의일>",
   "  check <회의일>",
+  "  link <회의일> [<문서 번호|파일|주소> --under <draft.md 줄 번호> [--title <제목>] [--shared]]",
   "  publish <회의일> [--unreviewed] [--provider codex|claude]",
   "  auto [회의일] [--no-publish]",
 ].join("\n");
@@ -76,6 +80,20 @@ function parseArgs(argv) {
     const { positional } = parseOptions(rest, []);
     if (positional.length !== 1) throw new UsageError(`${command}에는 회의일이 하나 필요하다`);
     return { command, meetingDate: store.assertMeetingDate(positional[0]) };
+  }
+  if (command === "link") {
+    const args = rest.filter((arg) => arg !== "--shared");
+    const { options, positional } = parseOptions(args, ["--under", "--title"]);
+    const [meetingDate, target, ...extra] = positional;
+    if (!meetingDate || extra.length) throw new UsageError("link에는 회의일 하나와 문서 하나를 준다");
+    const parsed = { command, meetingDate: store.assertMeetingDate(meetingDate) };
+    if (!target) {
+      if (rest.length > 1) throw new UsageError("링크할 문서를 준다");
+      return parsed;
+    }
+    const under = single(options, "under", true);
+    if (!/^[1-9]\d*$/.test(under)) throw new UsageError(`--under는 draft.md의 줄 번호를 받는다: ${under}`);
+    return { ...parsed, target, under: Number(under), title: single(options, "title"), shared: args.length < rest.length };
   }
   if (command === "publish") {
     const args = rest.filter((arg) => arg !== "--unreviewed");
@@ -138,8 +156,8 @@ function runScore(outputDir, args, io) {
     return 1;
   }
   warnIfUnapproved(outputDir, args.meetingDate, io);
-  const target = fs.readFileSync(finalFile, "utf8");
-  const candidate = fs.readFileSync(args.candidatePath, "utf8");
+  const target = withoutLinks(fs.readFileSync(finalFile, "utf8"));
+  const candidate = withoutLinks(fs.readFileSync(args.candidatePath, "utf8"));
   const sourceTexts = args.sources ? args.sources.map((p) => fs.readFileSync(p, "utf8")) : null;
   const text = renderScore(scoreSections(target, candidate, sourceTexts));
   if (args.outPath) writeTextAtomic(args.outPath, text);
@@ -204,6 +222,24 @@ async function runAuto(config, args, io) {
   return 0;
 }
 
+async function runLink(config, args, io) {
+  const { outputDir } = config.env;
+  if (!args.target) {
+    const file = store.weekFile(outputDir, args.meetingDate, "snapshot");
+    if (!fs.existsSync(file)) {
+      io.stderr.write(`수집한 스냅샷이 없다. 먼저 start로 수집한다: ${file}\n`);
+      return 1;
+    }
+    const since = new Date(JSON.parse(fs.readFileSync(file, "utf8")).range.startInclusive);
+    io.stdout.write(`${renderCandidates(await updateCandidates(outputDir, args.meetingDate, { since, until: new Date() }))}\n`);
+    return 0;
+  }
+  const { parent, line, reused } = await linkDocument(config, args.meetingDate, args);
+  if (reused !== undefined) io.stdout.write(reused ? "같은 파일이 파일 탭에 있어 그 파일을 링크했다.\n" : "파일 탭에 올렸다.\n");
+  io.stdout.write(`${parent}\n${line}\n위키에는 아직 올리지 않았다. 다시 올리려면 publish의 미리보기부터 한다.\n`);
+  return 0;
+}
+
 async function runWeeklyWriter(config, args, io) {
   const outputDir = config.env.outputDir;
   fs.mkdirSync(outputDir, { recursive: true });
@@ -216,6 +252,7 @@ async function runWeeklyWriter(config, args, io) {
     if (args.command === "start") return await runStart(config, args, io);
     if (args.command === "publish") return await runPublish(config, args, io);
     if (args.command === "auto") return await runAuto(config, args, io);
+    if (args.command === "link") return await runLink(config, args, io);
     return runSeed(outputDir, args, io);
   } finally {
     fs.closeSync(fd);
@@ -236,7 +273,7 @@ async function main(argv, io = { stdout: process.stdout, stderr: process.stderr 
   try {
     const config = loadConfig();
     const outputDir = config.env.outputDir;
-    if (["start", "publish", "seed", "auto"].includes(args.command)) return await runWeeklyWriter(config, args, io);
+    if (["start", "publish", "seed", "auto", "link"].includes(args.command)) return await runWeeklyWriter(config, args, io);
     if (args.command === "status") return runStatus(outputDir, io);
     if (args.command === "eval-prepare") return runEvalPrepare(outputDir, args, io);
     if (args.command === "check") return runCheckCommand(outputDir, args, io);
