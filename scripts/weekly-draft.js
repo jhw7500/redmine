@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 주간보고 초안 작성과 승인 게시를 돕는 CLI.
+// 주간보고 초안 작성과 게시를 돕는 CLI.
 const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -20,7 +20,7 @@ const USAGE = [
   "  score <회의일> --candidate <경로> [--sources <경로>...] [--out <경로>]",
   "  eval-prepare <회의일>",
   "  check <회의일>",
-  "  publish <회의일> [--provider codex|claude]",
+  "  publish <회의일> [--unreviewed] [--provider codex|claude]",
 ].join("\n");
 
 class UsageError extends Error {}
@@ -75,11 +75,14 @@ function parseArgs(argv) {
     return { command, meetingDate: store.assertMeetingDate(positional[0]) };
   }
   if (command === "publish") {
-    const { options, positional } = parseOptions(rest, ["--provider"]);
+    const args = rest.filter((arg) => arg !== "--unreviewed");
+    const unreviewedCount = rest.length - args.length;
+    if (unreviewedCount > 1) throw new UsageError("--unreviewed는 한 번만 지정할 수 있다");
+    const { options, positional } = parseOptions(args, ["--provider"]);
     if (positional.length !== 1) throw new UsageError("publish에는 회의일이 하나 필요하다");
     const provider = options.provider ? single(options, "provider", true) : "claude";
     if (provider !== "codex" && provider !== "claude") throw new UsageError(`--provider는 codex 또는 claude만 받는다: ${provider}`);
-    return { command, meetingDate: store.assertMeetingDate(positional[0]), provider };
+    return { command, meetingDate: store.assertMeetingDate(positional[0]), provider, unreviewed: unreviewedCount === 1 };
   }
   if (command === "seed" || command === "score") {
     const allowed = command === "seed" ? ["--final", "--snapshot"] : ["--candidate", "--sources", "--out"];
@@ -167,12 +170,12 @@ async function runPublish(config, args, io) {
   });
   let result;
   try {
-    result = await publishApproved(config, args.meetingDate, { provider: args.provider });
+    result = await publishApproved(config, args.meetingDate, { provider: args.provider, unreviewed: args.unreviewed });
   } finally {
     settled = true;   // 반환하든 던지든 update가 끝난 것이므로 beforeExit 처리기를 무장 해제한다
   }
   if (result.status === "published") {
-    io.stdout.write(`게시했다: 위키 버전 ${result.wikiVersion}, 최종본 ${result.finalPath}\n`);
+    io.stdout.write(`게시했다${args.unreviewed ? "(승인: 없음)" : ""}: 위키 버전 ${result.wikiVersion}, 최종본 ${result.finalPath}\n`);
     return 0;
   }
   io.stderr.write("게시하지 않았다 (승인하지 않았거나 바뀐 내용이 없다).\n");
