@@ -40,11 +40,11 @@ fi
 pending=$(( total - seen ))
 (( pending > 0 )) || exit 0
 
-# 시각을 읽을 수 없는 줄은 숨기지 않는다. 기준 시각 계산이 실패하면 전부 보여준다.
+# 시각을 읽을 수 없는 줄은 숨기지 않는다. 기준 시각 계산이나 고르는 명령이 실패하면 전부 보여준다.
 cutoff=$(TZ=Asia/Seoul date -d "$MAX_AGE_DAYS days ago" '+%F %T' 2>/dev/null) || cutoff=""
 recent=$(tail -n "$pending" "$LOG" | awk -v cutoff="$cutoff" '
   { ts = $2 " " $3 }
-  ts !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9]$/ || ts >= cutoff')
+  ts !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9]$/ || ts >= cutoff') || recent=$(tail -n "$pending" "$LOG")
 [[ -n "$recent" ]] || exit 0
 pending=$(wc -l <<< "$recent")
 
