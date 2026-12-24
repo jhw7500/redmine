@@ -33,7 +33,7 @@ Optional env vars
 - `ALLOW_PARTIAL_SNAPSHOT` (`1`이면 일부 source 수집 실패 snapshot도 generate/update에 사용)
 - `VALIDATION_MODE` (`block` 기본, `warn`이면 사실 검증 실패를 경고하고 update 계속)
 - `VALIDATION_OVERRIDE` (`1`이면 schema v1 검증 실패를 명시적으로 수동 우회. schema v2의 사실·hash 오류는 우회 불가)
-- `WEEKLY_ANSWER_SESSION` (`on` 기본. 화요일 자동 초안을 게시한 뒤 답을 받을 Claude 세션을 연다. `on`이 아닌 값을 적으면 열지 않음)
+- `WEEKLY_ANSWER_SESSION` (`on` 기본. 매주 자동 초안을 게시한 뒤 답을 받을 Claude 세션을 연다. `on`이 아닌 값을 적으면 열지 않음)
 - `PRESENTATION_NOTE_MODE` (`tagged` 기본. `suggest`=자동 후보 기록+명시 태그만 게시, `auto`=자동 후보도 게시, `off`=비활성)
 - `PRESENTATION_NOTE_THRESHOLD` (자동 발표노트 후보 점수, 기본 5)
 - `LEADER_HIGHLIGHT` (default: 0 — 팀장 회의 보고용 중요 항목 밑줄(`<u>`) 강조. 1=사용. repo-config.json `reportFilter.leaderHighlight.enabled`보다 우선)
@@ -260,7 +260,7 @@ Slack 전송 실패는 Redmine 재게시를 유발하지 않는다. 확인된 �
 
 ### 아티팩트·자료 링크를 보고서에 싣는 두 방법
 
-화요일 초안 절차에서는 아래 방법 대신 작성자가 고른 문서를 `link` 명령으로 넣는다(`docs/weekly-draft-procedure.md` 10.3절).
+주간보고 초안 절차에서는 아래 방법 대신 작성자가 고른 문서를 `link` 명령으로 넣는다(`docs/weekly-draft-procedure.md` 10.3절).
 
 **1. Notion `summary`에 직접 쓴다 (기본, 권장).** 보고서는 Notion 항목의 `summary`를
 그대로 `↳ 출처 요약:` 줄로 옮긴다(`lib/merger.js`). 따라서 Notion 정리 단계에서 해당

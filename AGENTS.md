@@ -20,7 +20,7 @@ git 커밋/PR·Notion KB·세션 요약을 수집 → AI로 보고서 초안 생
 | `templates/` | 섹션/페이지 Markdown 템플릿 |
 | `docs/` | `superpowers/specs/`·`superpowers/plans/`(설계·계획), `01-plan`~`04-report`(산출물) |
 | `out/` | 생성 산출물·run 스냅샷·`cron.log`. git 비추적 |
-| `run-weekly-draft-env.sh`, `scripts/weekly-draft.js`, `lib/weekly-draft-*.js`, `lib/weekly-answer-session.js` | 화요일 초안을 먼저 게시하고 작성자 확인 뒤 승인 게시. 절차는 `docs/weekly-draft-procedure.md`, 산출물은 `out/weekly/<회의일>/`, 현황은 `out/weekly/INDEX.md`. 자동 실행은 `lib/weekly-draft-auto*.js` |
+| `run-weekly-draft-env.sh`, `scripts/weekly-draft.js`, `lib/weekly-draft-*.js`, `lib/weekly-answer-session.js` | 주간보고 초안을 먼저 게시하고 작성자 확인 뒤 승인 게시. 절차는 `docs/weekly-draft-procedure.md`, 산출물은 `out/weekly/<회의일>/`, 현황은 `out/weekly/INDEX.md`. 자동 실행은 `lib/weekly-draft-auto*.js` |
 
 ## 실행 / 검증 명령 (저장소 루트에서)
 
@@ -48,7 +48,7 @@ node lib/notion-issue-publisher.js --page <notionPageId> --dry-run
 # 월간 회의 페이지 스캐폴딩. 기본이 실제 PUT이며 DRY_RUN=1이 미리보기(opt-in)
 DRY_RUN=1 TARGET_MONTH=YYYY-MM ./run-scaffold-month.sh
 
-# 화요일 초안 게시. 절차는 docs/weekly-draft-procedure.md
+# 주간보고 초안 게시. 절차는 docs/weekly-draft-procedure.md
 ./run-weekly-draft-env.sh start [회의일]          # 수집 → out/weekly/<회의일>/snapshot.json (서버 쓰기 없음)
 ./run-weekly-draft-env.sh start <회의일> --from-meeting <건너뛴 회의일>   # 지난 회의를 건너뛰었으면 그 주부터 함께 수집
 node scripts/weekly-draft.js check <회의일>       # 점검 → check.md (표시만)
@@ -57,7 +57,7 @@ node scripts/weekly-draft.js status              # out/weekly/INDEX.md
 ./run-weekly-draft-env.sh link <회의일> <문서 번호|파일|주소> --under <줄>   # 고른 문서를 draft.md에 링크. 파일이면 Redmine 파일 탭에 올린다 (서버 쓰기)
 ./run-weekly-draft-env.sh publish <회의일> --unreviewed   # 묻지 않고 빈 섹션에 승인: 없음으로 게시 + 발표노트 Redmine 이슈 생성 (서버 쓰기)
 ./run-weekly-draft-env.sh auto [회의일] --no-publish      # 자동 초안 연습: 수집·작성·점검만. 게시와 Slack 전송 없음 (Claude 사용량이 든다)
-MODE=weekly-draft-auto ./run-report-env.sh               # 화요일 크론용: 초안을 만들어 승인: 없음으로 게시 + 발표노트 Redmine 이슈 생성 + Slack 개인 메시지 (서버 쓰기) + 답을 받을 Claude 세션 열기
+MODE=weekly-draft-auto ./run-report-env.sh               # 수요일 09:00 크론용: 초안을 만들어 승인: 없음으로 게시 + 발표노트 Redmine 이슈 생성 + Slack 개인 메시지 (서버 쓰기) + 답을 받을 Claude 세션 열기
 ./run-weekly-draft-env.sh publish <회의일>        # 승인 질문에 y를 답하면 Redmine 위키 게시 + 발표노트 Redmine 이슈 생성 (서버 쓰기)
 ```
 
@@ -71,8 +71,8 @@ MODE=weekly-draft-auto ./run-report-env.sh               # 화요일 크론용: 
   - `MODE=weekly-publish` (`run-weekly-publish-env.sh`), `MODE=weekly-pair-publish` (`run-weekly-pair-env.sh publish`) — Redmine 위키 게시
   - `MODE=weekly-pair-send` (`run-weekly-pair-env.sh send`) — Slack 전송
   - `./run-weekly-draft-env.sh publish <회의일> --unreviewed` — Redmine 위키 게시(`승인: 없음`) + 발표노트 Redmine 이슈 생성. 작성자가 그 주 초안을 요청하면 그 요청이 이 게시의 승인을 겸한다(작성자 결정, 2026-12-24). 위키의 작성자 섹션이 비어 있을 때만 쓴다
-  - `./run-weekly-draft-env.sh publish <회의일>` — Redmine 위키 게시 + 발표노트 Redmine 이슈 생성(`MODE=update`와 같은 흐름). 미리보기(`n` 입력)도 cron 잠금을 잡으므로 수요일 06:05~07:05에는 실행하지 않는다. 미리보기와 등록될 발표노트 목록을 작성자에게 보여 주고, 작성자가 그것을 보고 게시를 지시하기 전에는 `y`를 넣지 않는다. 그 뒤 `draft.md`를 고치거나 다시 수집했으면 다시 보여 준다(`docs/weekly-draft-procedure.md` 10절)
-  - `MODE=weekly-draft-auto`와 `--no-publish` 없는 `./run-weekly-draft-env.sh auto` — 위 `--unreviewed` 게시와 같은 흐름 + 작성자 Slack 개인 대화 전송 + 이 PC에 답을 받을 Claude 세션 열기(`WEEKLY_ANSWER_SESSION=off`면 열지 않는다). 화요일 크론 실행은 작성자 결정(2026-12-24)이 승인을 겸한다. 세션에서 손으로 실행하는 것은 작성자가 그 주 초안을 요청했을 때만 한다(`docs/weekly-draft-procedure.md` 14절)
+  - `./run-weekly-draft-env.sh publish <회의일>` — Redmine 위키 게시 + 발표노트 Redmine 이슈 생성(`MODE=update`와 같은 흐름). 미리보기(`n` 입력)도 cron 잠금을 잡으므로 수요일 06:05~07:05와 09:00 자동 실행이 도는 동안에는 실행하지 않는다. 미리보기와 등록될 발표노트 목록을 작성자에게 보여 주고, 작성자가 그것을 보고 게시를 지시하기 전에는 `y`를 넣지 않는다. 그 뒤 `draft.md`를 고치거나 다시 수집했으면 다시 보여 준다(`docs/weekly-draft-procedure.md` 10절)
+  - `MODE=weekly-draft-auto`와 `--no-publish` 없는 `./run-weekly-draft-env.sh auto` — 위 `--unreviewed` 게시와 같은 흐름 + 작성자 Slack 개인 대화 전송 + 이 PC에 답을 받을 Claude 세션 열기(`WEEKLY_ANSWER_SESSION=off`면 열지 않는다). 수요일 09:00 크론 실행은 작성자 결정(2026-12-24)이 승인을 겸한다. 세션에서 손으로 실행하는 것은 작성자가 그 주 초안을 요청했을 때만 한다(`docs/weekly-draft-procedure.md` 14절)
   - `./run-weekly-draft-env.sh link <회의일> <파일> --under <줄>` — Redmine 파일 탭에 업로드. 작성자가 그 파일을 링크하라고 한 뒤에만 실행한다(`docs/weekly-draft-procedure.md` 10.3절). 번호나 주소를 주면 로컬 `draft.md`만 바꾼다
   - `--dry-run` 없는 `node lib/notion-issue-publisher.js` — Redmine 이슈 생성
   - `DRY_RUN=1` 없는 `run-scaffold-month.sh` / `node scaffold-month.js` — Redmine 위키 페이지·시작 페이지 인덱스 PUT. **`FORCE=1`은 이미 있는 페이지를 덮어써 기존 내용이 소실된다**
@@ -81,7 +81,7 @@ MODE=weekly-draft-auto ./run-report-env.sh               # 화요일 크론용: 
 - `.env`(`REDMINE_API_KEY`, `NOTION_API_KEY` 등)는 커밋 금지. 로그·예시·이슈 본문에 값을 옮기지 않는다.
 - `out/`은 지우거나 재생성하기 전에 내용을 본다.
 - 이 저장소는 공개 저장소다. 실제 보고서 문장·측정값·고객 관련 문장을 추적 파일(문서, 테스트, fixture)에 넣지 않는다. 실제 자료는 `out/` 아래에만 둔다.
-- cron이 같은 래퍼(수요일 주간 pair prepare→send, 매월 1일 scaffold. 수요일 publish auto는 2026-12-09부터 crontab에서 꺼져 있다. 화요일 `MODE=weekly-draft-auto`가 켜져 있는지는 `crontab -l`로 확인한다)를 돌린다. 래퍼·`repo-config.json`·`.env` 키를 바꾸면 다음 cron 실행에 영향이 있음을 보고에 명시하고, 잠금(`out/report-run.lock`, 충돌 시 exit 75)이 걸린 시간대에는 수동 실행을 피한다.
+- cron이 같은 래퍼(수요일 주간 pair prepare→send, 매월 1일 scaffold. 수요일 publish auto는 2026-12-09부터 crontab에서 꺼져 있다. 수요일 09:00 `MODE=weekly-draft-auto`가 켜져 있는지는 `crontab -l`로 확인한다)를 돌린다. 래퍼·`repo-config.json`·`.env` 키를 바꾸면 다음 cron 실행에 영향이 있음을 보고에 명시하고, 잠금(`out/report-run.lock`, 충돌 시 exit 75)이 걸린 시간대에는 수동 실행을 피한다.
 
 ## PR / 리뷰 워크플로
 
