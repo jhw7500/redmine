@@ -12,16 +12,14 @@ Optional env vars
 - `REDMINE_BASE_URL` (default: http://192.168.10.2:30002)
 - `WIKI_URL` (set to override auto-selected next Wednesday page)
 - `MEETING_DATE` (override, format: YYYY-MM-DD)
-- `TEMPLATE_PATH` (default: /home/jhw/ai/codex/redmine-auto/templates/jo-hyunwoo.md)
+- `TEMPLATE_PATH` (default: 저장소의 `templates/jo-hyunwoo.md`)
 - `SECTION_HEADER` (default: #### <span style="color:blue">조현우</span>)
 - `PROJECT_ID` (default: advance-development-team)
 - `PAGE_SUFFIX` (default: 선행개발팀_주간_회의)
-- `REPO_ROOT` (default: /home/jhw/ai/codex/projects)
-- `REPO_LIST` (comma-separated absolute repo paths; overrides REPO_ROOT)
 - `AUTHOR_MATCH` (default: empty = all authors)
-- `EXTRA_NOTES_PATH` (default: empty)
 - `INCLUDE_MERGES` (set to 1 to include merge commits)
-- `OUTPUT_DIR` (default: /home/jhw/ai/codex/redmine-auto/out)
+- 수집할 저장소는 환경변수가 아니라 `repo-config.json`의 `repos`에 적는다.
+- `OUTPUT_DIR` (default: 저장소의 `out`)
 - `OUTPUT_PATH` (default: OUTPUT_DIR/jo-hyunwoo-YYYY-MM-DD.depthN.md; 명시하면 해당 경로를 그대로 사용)
 - `MODE` (`collect`=수집 snapshot 생성, `generate`=snapshot에서 depth 파일 생성, `revalidate`=실패한 AI run 재검증, `update`=검증된 파일을 Redmine에 반영, `prune`=오래된 schema v2 run 정리)
 - `RUN_ID` (`MODE=revalidate`에서 필수인 schema v2 run UUID)
@@ -39,7 +37,8 @@ Optional env vars
 - `LEADER_HIGHLIGHT` (default: 0 — 팀장 회의 보고용 중요 항목 밑줄(`<u>`) 강조. 1=사용. repo-config.json `reportFilter.leaderHighlight.enabled`보다 우선)
 - `LEADER_HIGHLIGHT_MAX` (default: 0 = 무제한 — 밑줄 최대 줄 수. N>0이면 AI에 상한 지시. repo-config.json `reportFilter.leaderHighlight.maxLines`보다 우선)
 - `AI_SUMMARIZE` (`1`이면 generate 단계에서 AI 요약 사용. 미설정 시 원본 초안 사용)
-- `AI_PROVIDER` (`claude|codex`, default: `claude` — Codex는 품질 비교 후 선택하는 후보이며 자동 fallback하지 않음)
+- `AI_PROVIDER` (`claude|codex`, default: `claude` — Codex는 품질 비교 후 선택하는 후보. 사용량이 바닥났을 때 다른 provider로 바꾸는 것은 `AI_QUOTA_FALLBACK_PROVIDER`를 지정한 `source_selection` 실행뿐)
+- `AI_QUOTA_FALLBACK_PROVIDER` (`claude|codex`, default: 없음), `AI_QUOTA_FALLBACK_MODEL` (default: 그 provider의 기본 모델). provider를 적지 않은 `run-weekly-pair-env.sh prepare`는 `claude`·`opus`로 지정함
 - `AI_MODEL` (provider별 default: Claude `sonnet`, Codex `gpt-5.6-sol` — 주간보고 전용 모델. 사용자 전역 모델을 상속하지 않음)
 - `AI_EFFORT` (default: `low`; `low|medium|high|xhigh|max`)
 - `AI_GENERATION_SCOPE` (`whole|project`, default: `whole` — `whole`은 전체 보고서 1회 호출, `project`는 내용이 있는 PIM/Wireless Lan/ETC를 순서대로 호출한 뒤 병합)
@@ -48,18 +47,14 @@ Optional env vars
 - `AI_MAX_INPUT_CHARS` (default: `150000` — AI에 전달할 호출별 prompt 문자 수 상한. `source_selection`의 depth 보고서는 넘으면 세부 설명 줄을 줄여 보내고, 그 밖에는 호출 전 중단)
 - `AI_TIMEOUT_MS` (default: `300000` — AI 단일 호출 timeout, 양의 정수)
 - `AI_MAX_BUDGET_USD` (선택 — 설정 시 Claude CLI `--max-budget-usd`로 전달, 양수)
-- `AI_EN_PATH` (default: /home/jhw/ai/codex/redmine-auto/templates/ai-en.md)
-- `AI_KO_PATH` (default: /home/jhw/ai/codex/redmine-auto/templates/ai-ko.md)
 - `GITHUB_TOKEN` (optional: 보고 기간의 merged PR·명시적으로 연결된 Issue 변경 증거 수집 활성화)
 - `GITHUB_OWNER` (default: jhw7500)
 - `UNCOLLECTED_REPOS_IGNORE` (default: empty — 주간 초안을 수집할 때 "수집 목록에 없는 저장소"로 알리지 않을 `GITHUB_OWNER` 저장소 이름. 쉼표로 구분)
 
 Template
-- Edit `redmine-auto/templates/jo-hyunwoo.md` with the exact content to publish.
+- Edit `templates/jo-hyunwoo.md` with the exact content to publish.
 - You can use `{{START_DATE}}`, `{{END_DATE}}`, and section placeholders:
-  - `{{PIM_APPLICATION_KO}}`, `{{WIRELESS_NXP_KO}}`, `{{WORKFLOW_KO}}`
-  - `{{EXTRA_NOTES_EN}}`, `{{EXTRA_NOTES_KO}}`
-  - `{{AI_KO}}`
+  - `{{PIM_APPLICATION_KO}}`, `{{WLAN_DRIVER_KO}}`, `{{ETC_KO}}` 등 `repo-config.json` `categories`의 `templateKey`
 - Only the section matching the exact header text is replaced; the rest of the page is preserved.
 
 Notes
