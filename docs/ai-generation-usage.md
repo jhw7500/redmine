@@ -66,7 +66,7 @@ AI 설정은 환경변수가 `repo-config.json`의 `defaults`보다 우선한다
 | `AI_GENERATION_METHOD` | `freeform`, `source_selection` | `freeform` | 문장 재작성 또는 원문 ID 선택 후 코드 렌더링. 잘못된 값은 호출 전에 차단한다. |
 | `SOURCE_SELECTION_FALLBACK` | `0`, `1` | `1` | `source_selection`에서만 실행/JSON 선택 실패 시 원문 대체본을 만든다. 검증 실패는 우회하지 않는다. |
 | `REPORT_DEPTH` | `1`, `2`, `3`, `4` | `2` | 1=요약, 2=표준, 3=중간, 4=상세다. |
-| `AI_MAX_INPUT_CHARS` | 양의 정수 | `150000` | 호출별 전체 prompt 문자 수 상한이다. 초과하면 CLI를 실행하지 않는다. |
+| `AI_MAX_INPUT_CHARS` | 양의 정수 | `150000` | 호출별 전체 prompt 문자 수 상한이다. 초과하면 CLI를 실행하지 않는다. depth 보고서의 `source_selection` 입력은 상한을 넘으면 먼저 세부 설명 줄을 줄인다. |
 | `AI_TIMEOUT_MS` | 양의 정수 | `300000` | AI 단일 호출 timeout이다. `project` 전체가 아니라 각 파트에 적용된다. |
 | `AI_MAX_BUDGET_USD` | 양수 | 미설정 | Claude CLI에만 `--max-budget-usd`로 전달한다. |
 | `CLAUDE_CLI` | 실행 파일 경로/이름 | `claude` | Claude CLI를 바꿀 때 사용한다. |
@@ -190,6 +190,7 @@ OUTPUT_DIR=/absolute/path/source-selection-pilot node index.js
 
 - 이 방식은 `AI_SUMMARIZE=1`, `whole`만 지원한다. AI 비활성 설정은 `AI_SELECTION_REQUIRES_AI`, `project`는 `AI_SELECTION_SCOPE`로 run 생성 전에 차단한다. 기존 `freeform` 기본값은 유지한다.
 - `↳ 검증:` 줄은 커밋, PR, Notion 발표노트 어디에서 왔든 항목을 고르는 AI 입력에서만 뺀다. 원문 레코드와 완성된 보고서에는 그대로 남는다. 이 제외는 팀 요약의 입력에는 적용하지 않는다.
+- 이 입력이 `AI_MAX_INPUT_CHARS`를 넘으면 `↳ 변경:` 줄을 더 빼고, 그래도 넘으면 `↳`로 시작하는 나머지 줄도 모두 뺀다. 항목 제목과 적용 조건은 항상 남긴다. 줄였을 때는 `[selection] AI 입력` 로그에 전후 길이를 남긴다. 뺀 줄도 원문 레코드와 완성된 보고서에는 그대로 남는다. 다 빼도 넘으면 `AI_INPUT_LIMIT`로 실패한다.
 - 팀 요약의 AI 입력에는 함께 고를 수 없는 항목을 `exclusiveGroups` 묶음으로 적고, 같은 묶음의 항목을 동시에 고르지 않게 한다. 원문 레코드에는 항목별 `conflictingIds`가 그대로 남고, 선택 검증도 이 값을 쓴다. render version 1~3으로 봉인한 기록의 입력에는 예전처럼 `conflictingIds`를 적는다.
 - 정상 AI 응답은 JSON만 허용한다. 존재하지 않는 ID, 다른 카테고리의 ID, 중복, 누락된 섹션, 추가 문장·필드는 거부한다.
 - `LEADER_HIGHLIGHT`와 `LEADER_HIGHLIGHT_MAX`를 프롬프트 및 선택 검증에 적용한다. 강조가 꺼져 있거나 전체 선택의 강조 개수가 상한을 넘으면 잘못된 선택으로 처리한다. 상한 `0`은 기존 설정대로 무제한이다. 재검증·게시에서도 현재 강조 정책을 다시 검사한다.
@@ -457,7 +458,7 @@ audience·강조 기준을 run·generation·prompt-input에 함께 결속한다.
 | `AI_PART_VALIDATION` | 프로젝트 파트가 사실 또는 section/source 계약을 위반 | 실패 파트 원문과 `state.json.partFailure.issues` 확인 |
 | `AI_TIMEOUT` | 단일 호출이 `AI_TIMEOUT_MS` 초과 | 실제 소요시간을 확인한 뒤 timeout을 명시적으로 조정 |
 | `AI_QUOTA` | provider 사용량 또는 quota 소진 | 기본 `run-weekly-pair-env.sh prepare`는 같은 pair 안에서 Codex 선택 호출만 Claude로 한 번 재시도한다. 잘못된 선택 JSON 때문에 다시 보낸 두 번째 요청에서 quota가 소진되면 Claude로 바꾸지 않고 첫 답을 기준으로 fallback한다. 명시적 `prepare codex`·`prepare claude`와 다른 실행은 자동 전환하지 않는다. |
-| `AI_INPUT_LIMIT` | 호출 prompt가 문자 수 상한 초과 | `project` 파일럿 또는 입력 중복 원인 검토 |
+| `AI_INPUT_LIMIT` | 호출 prompt가 문자 수 상한 초과. depth 보고서의 `source_selection`에서는 세부 설명 줄을 다 빼도 초과 | `project` 파일럿 또는 입력 중복 원인 검토 |
 | `WARNING` | advisory 이슈만 존재 | `publishable`과 warning 내용을 확인한 뒤 게시 여부 판단 |
 | `FAIL`/`ERROR` | blocking 검증 또는 실행 실패 | `MODE=update`를 실행하지 않음 |
 

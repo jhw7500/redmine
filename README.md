@@ -45,7 +45,7 @@ Optional env vars
 - `AI_GENERATION_SCOPE` (`whole|project`, default: `whole` — `whole`은 전체 보고서 1회 호출, `project`는 내용이 있는 PIM/Wireless Lan/ETC를 순서대로 호출한 뒤 병합)
 - `CLAUDE_CLI` (default: `claude`)
 - `CODEX_CLI` (default: `codex`)
-- `AI_MAX_INPUT_CHARS` (default: `150000` — AI에 전달할 호출별 prompt 문자 수 상한. 초과 시 호출 전 중단)
+- `AI_MAX_INPUT_CHARS` (default: `150000` — AI에 전달할 호출별 prompt 문자 수 상한. `source_selection`의 depth 보고서는 넘으면 세부 설명 줄을 줄여 보내고, 그 밖에는 호출 전 중단)
 - `AI_TIMEOUT_MS` (default: `300000` — AI 단일 호출 timeout, 양의 정수)
 - `AI_MAX_BUDGET_USD` (선택 — 설정 시 Claude CLI `--max-budget-usd`로 전달, 양수)
 - `AI_EN_PATH` (default: /home/jhw/ai/codex/redmine-auto/templates/ai-en.md)
