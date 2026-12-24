@@ -1909,7 +1909,7 @@ async function runUpdate(config, meetingDate, options = {}) {
   }).catch((error) => {
     throw notes.markWriteEvidence(error);
   });
-  await notes.closeCompleted();
+  if (result) await notes.closeCompleted();   // 게시를 취소했으면 작업도 닫지 않는다
   return {
     snapshot,
     snapshotPath,
