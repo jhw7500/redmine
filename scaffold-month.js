@@ -7,7 +7,8 @@ const { scaffoldMonth } = require("./lib/scaffold-month");
 
 async function main() {
   const config = loadConfig();
-  await scaffoldMonth(config);
+  const results = await scaffoldMonth(config);
+  if (results.some(({ status }) => status.startsWith("error"))) process.exitCode = 1;
 }
 
 main().catch((err) => {
