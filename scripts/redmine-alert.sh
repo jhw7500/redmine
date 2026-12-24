@@ -6,7 +6,7 @@
 # 사람이 없으면 사라진다. 하루에도 여러 번 여는 터미널이 가장 확실한 전달 경로다.
 #
 # usage:
-#   redmine-alert.sh          최근 7일의 미확인 실패만 출력 (없으면 무출력·exit 0)
+#   redmine-alert.sh          최근 7일(월간 회의 페이지는 31일)의 미확인 실패만 출력 (없으면 무출력·exit 0)
 #   redmine-alert.sh --ack    현재까지를 확인 처리
 set -uo pipefail
 
@@ -16,6 +16,8 @@ ACK="$ROOT/out/ALERT.ack"
 # 주 1회 크론이라 7일이 지난 알림은 다음 회차 결과로 대체된다. 계속 실패하면 새 알림이 매주
 # 쌓이므로 가려지지 않는다. ALERT.log는 fallback-event 중복 판별에 쓰이니 자르지 않는다.
 MAX_AGE_DAYS=7
+# 월간 회의 페이지 생성은 월 1회라 다음 회차가 돌 때까지 보여준다.
+MONTHLY_MAX_AGE_DAYS=31
 
 [[ -f "$LOG" ]] || exit 0
 
@@ -42,8 +44,9 @@ pending=$(( total - seen ))
 
 # 시각을 읽을 수 없는 줄은 숨기지 않는다. 기준 시각 계산이나 고르는 명령이 실패하면 전부 보여준다.
 cutoff=$(TZ=Asia/Seoul date -d "$MAX_AGE_DAYS days ago" '+%F %T' 2>/dev/null) || cutoff=""
-recent=$(tail -n "$pending" "$LOG" | awk -v cutoff="$cutoff" '
-  { ts = $2 " " $3 }
+monthly_cutoff=$(TZ=Asia/Seoul date -d "$MONTHLY_MAX_AGE_DAYS days ago" '+%F %T' 2>/dev/null) || monthly_cutoff=""
+recent=$(tail -n "$pending" "$LOG" | awk -v weekly="$cutoff" -v monthly="$monthly_cutoff" '
+  { ts = $2 " " $3; cutoff = /월간 회의 페이지 생성 실패/ ? monthly : weekly }
   ts !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9]$/ || ts >= cutoff') || recent=$(tail -n "$pending" "$LOG")
 [[ -n "$recent" ]] || exit 0
 pending=$(wc -l <<< "$recent")
