@@ -432,6 +432,8 @@ Claude는 `--safe-mode --tools "" --no-session-persistence`, Codex는 격리된 
 raw 초안으로 대체하지 않는다. `update`는 기존처럼 별도 실행이지만 실패한 generate 뒤에는 게시 단계로 진행하지 않는다.
 AI-enabled schema v2 generate는 시도별 자료를 `out/runs/<date>/<run-id>/`에 저장한다.
 schema v2 generate 시작 전에는 90일이 지난 `ai_failed`·`complete`·`validation_failed` run을 자동 정리한다.
+`weekly-pair-prepare`는 시작할 때 한 번, `MODE=prune`은 실행할 때마다 `out/runs`와 함께 지난 주간 준비의
+`out/pairs/<회의일>/<보고서>/runs/`도 같은 조건으로 정리한다. 그 폴더의 보고서·스냅샷·manifest·게시 기록·Slack 전송 기록은 지우지 않는다.
 실행 중이거나 validation lock이 사용 중인 run, 비정상 경로·state 소유권, 심볼릭 링크는 삭제하지 않는다.
 실제 삭제는 validation lock을 끝까지 보유하고 검증된 날짜 디렉터리 아래에서 inode가 일치하는
 격리 run만 제거한다.
