@@ -147,7 +147,7 @@ repowire_conf_value() {
   printf '%s' "$value"
 }
 
-if [[ "$MODE" == weekly-pair-send ]]; then
+if [[ "$MODE" == weekly-pair-send || "$MODE" == weekly-draft-auto ]]; then
   export SLACK_BOT_TOKEN="${SLACK_BOT_TOKEN:-$(repowire_conf_value slack bot_token)}"
   # The existing failure-alert channel may be shared. Private reports require an explicit destination.
   # Never fall back to SLACK_CHANNEL_ID or Repowire's channel_id here.

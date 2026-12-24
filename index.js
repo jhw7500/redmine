@@ -1956,6 +1956,10 @@ async function main(config = loadConfig()) {
       return require("./lib/weekly-report-pair").publishWeeklyPair(config, meetingDate,
         {depth:depth === "auto" ? depth : Number(depth)});
     }
+    case "weekly-draft-auto": {
+      process.exitCode = await require("./scripts/weekly-draft").main(["auto", formatDate(meetingDate)]);
+      return undefined;
+    }
     case "weekly-pair-send": {
       const result = await require("./lib/weekly-report-pair").sendWeeklyPair(config, meetingDate);
       console.log(`[pair][slack] sent=${result.sent} skipped=${result.skipped} thread=${result.threadTs}`);
