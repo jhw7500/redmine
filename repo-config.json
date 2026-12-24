@@ -199,6 +199,10 @@
       "category": "pimDriverCam",
       "includeCommitBody": true
     },
+    "imx-isi": {
+      "path": "/home/jhw/ai/opencode/projects/imx-isi",
+      "category": "pimDriverCam"
+    },
     "sc16is7xx": {
       "path": "/home/jhw/ai/opencode/projects/sc16is7xx",
       "category": "pimDriverSpiToUart"
@@ -244,6 +248,18 @@
     "pcap-analyzer": {
       "path": "/home/jhw/ai/opencode/projects/pcap-analyzer",
       "category": "wlanTest"
+    },
+    "wlan-mfg-station": {
+      "path": "/home/jhw/ai/opencode/projects/wlan-mfg-station",
+      "category": "wlanTest"
+    },
+    "wlan-emmc-tool": {
+      "path": "/home/jhw/ai/opencode/projects/wlan-emmc-tool",
+      "category": "wlanBsp"
+    },
+    "meta-cts-wlan": {
+      "path": "/home/jhw/src/meta-cts-wlan",
+      "category": "wlanBsp"
     },
     "automation": {
       "path": "/home/jhw/ai/opencode/projects/automation",

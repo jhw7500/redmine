@@ -52,6 +52,7 @@ Optional env vars
 - `AI_KO_PATH` (default: /home/jhw/ai/codex/redmine-auto/templates/ai-ko.md)
 - `GITHUB_TOKEN` (optional: 보고 기간의 merged PR·명시적으로 연결된 Issue 변경 증거 수집 활성화)
 - `GITHUB_OWNER` (default: jhw7500)
+- `UNCOLLECTED_REPOS_IGNORE` (default: empty — 주간 초안을 수집할 때 "수집 목록에 없는 저장소"로 알리지 않을 `GITHUB_OWNER` 저장소 이름. 쉼표로 구분)
 
 Template
 - Edit `redmine-auto/templates/jo-hyunwoo.md` with the exact content to publish.
