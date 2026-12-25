@@ -129,8 +129,11 @@ merged PR이 확인되면 PR body, 명시적으로 연결된 Issue body, structu
 비정형 또는 invalid-v1 본문에서 필드를 추측하거나 복구하지 않는다. PR의 `Related issue`,
 closing/reference 문법, 전체 GitHub Issue URL로 명시된 연결만 추적한다.
 사용한 근거 종류, 검증된 v1 원문 body, PR/Issue/commit URL과 covered SHA는 sealed snapshot의
-`sources.git.changeEvidence`에 보존한다. invalid-v1과 비정형 PR/Issue body는 분류와 finding만
-남기고 원문과 파싱 필드를 보존하지 않는다. GitHub API 실패는 `status: degraded`와 warning을
+`sources.git.changeEvidence`에 보존한다. invalid-v1과 비정형 PR/Issue body, invalid-v1 commit body는
+파싱 필드 없이 분류와 finding을 남기고, 주석을 지운 본문을 검증된 원문(`rawBody`)과 따로 `visibleBody`에
+보존한다. HTML, 링크 참조 정의, 제목이 붙은 링크가 있을 수 있는 본문은 보존하지 않는다. `visibleBody`는
+주간보고 자동 초안의 자료로만 쓰고 보고서의 설명 줄에는 쓰지 않는다. commit은 `includeCommitBody` 설정과
+관계없이 보존하며, 비정형 commit body는 `visibleBody`로 보존하지 않는다. GitHub API 실패는 `status: degraded`와 warning을
 남기되 Git 수집 자체를 partial로 바꾸지 않고 commit 근거로 계속한다.
 커밋 subject와 그 외 평문 body는 지원되는 API key·Authorization·
 Slack token·webhook·credential URL 패턴과
@@ -139,8 +142,8 @@ Slack token·webhook·credential URL 패턴과
 subject 검사는 `includeCommitBody` 설정이나 PR 포함 여부와 관계없이 GitHub 조회와 artifact 생성 전에 적용한다.
 v1 contract로 인식된 body의 credential 검사는 `includeCommitBody` 설정과 관계없이 적용한다.
 invalid-v1은 지원 credential이 탐지되면 중단하고, 그 밖의 경우에도 fields·lists를 provenance에
-남기지 않아 검사하지 않은 본문 필드가 snapshot으로 들어가지 않는다. 비정형 Markdown/HTML
-body는 기존처럼 상세 렌더링과 provenance에서 제외하고 subject만 사용한다.
+남기지 않는다. snapshot에 들어가는 `visibleBody`는 이 검사를 통과한 본문이다. 비정형 Markdown/HTML
+commit body는 기존처럼 상세 렌더링과 provenance에서 제외하고 subject만 사용한다.
 JSON/YAML 인용 키와 Markdown 강조·inline-code로 감싼 키도 같은 할당으로 취급한다.
 Markdown link/reference와 HTML tag/comment로 credential 키를 분할한 표현도 정규화해 차단한다.
 Markdown 인라인 링크 목적지는 괄호 중첩 32단계까지 완전히 소비하며, 이를 초과하면 안전하게 수집을 중단한다.
