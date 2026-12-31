@@ -364,8 +364,8 @@ depth2 → depth3 순서로 고른다. 탈락한 요약은 검토 증거로 보�
 전에는 현재 내용을 별도 파일로 백업하고, 다른 항목이 byte 단위로 유지되는지 확인한다.
 
 ```cron
-5 6 * * 3 /home/jhw/ai/opencode/projects/redmine/run-weekly-prepare-env.sh >> /home/jhw/ai/opencode/projects/redmine/out/cron.log 2>&1
-45 6 * * 3 /home/jhw/ai/opencode/projects/redmine/run-weekly-publish-env.sh >> /home/jhw/ai/opencode/projects/redmine/out/cron.log 2>&1
+0 7 * * 3 /home/jhw/ai/opencode/projects/redmine/run-weekly-prepare-env.sh >> /home/jhw/ai/opencode/projects/redmine/out/cron.log 2>&1
+20 7 * * 3 /home/jhw/ai/opencode/projects/redmine/run-weekly-publish-env.sh >> /home/jhw/ai/opencode/projects/redmine/out/cron.log 2>&1
 ```
 
 회의일별 상태와 실패 증거는 다음 위치에 남는다.
