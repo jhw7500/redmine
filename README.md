@@ -338,9 +338,9 @@ Slack 전송 실패는 Redmine 재게시를 유발하지 않는다. 확인된 �
 Redmine 게시가 실패해도 보존된 depth3 상세본은 독립적으로 발송할 수 있다.
 
 ```cron
-5 6 * * 3 /home/jhw/ai/opencode/projects/redmine/run-weekly-pair-env.sh prepare >> /home/jhw/ai/opencode/projects/redmine/out/cron.log 2>&1
-45 6 * * 3 /home/jhw/ai/opencode/projects/redmine/run-weekly-pair-env.sh publish auto >> /home/jhw/ai/opencode/projects/redmine/out/cron.log 2>&1
-5 7 * * 3 /home/jhw/ai/opencode/projects/redmine/run-weekly-pair-env.sh send >> /home/jhw/ai/opencode/projects/redmine/out/cron.log 2>&1
+0 7 * * 3 /home/jhw/ai/opencode/projects/redmine/run-weekly-pair-env.sh prepare >> /home/jhw/ai/opencode/projects/redmine/out/cron.log 2>&1
+20 7 * * 3 /home/jhw/ai/opencode/projects/redmine/run-weekly-pair-env.sh publish auto >> /home/jhw/ai/opencode/projects/redmine/out/cron.log 2>&1
+30 7 * * 3 /home/jhw/ai/opencode/projects/redmine/run-weekly-pair-env.sh send >> /home/jhw/ai/opencode/projects/redmine/out/cron.log 2>&1
 ```
 
 팀 요약은 봉인 스냅샷의 프로젝트별 결과를 자유 작성으로 먼저 정리한다. 사실·출처·출력 구조
