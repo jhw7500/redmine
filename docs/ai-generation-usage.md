@@ -60,7 +60,7 @@ AI 설정은 환경변수가 `repo-config.json`의 `defaults`보다 우선한다
 |---|---|---|---|
 | `AI_SUMMARIZE` | `0` 또는 `1` | `0` | `1`일 때만 AI 요약과 schema v2 검증을 실행한다. |
 | `AI_PROVIDER` | `claude`, `codex` | `claude` | 사용할 CLI 실행기다. 잘못된 값은 호출 전에 차단된다. |
-| `AI_MODEL` | provider가 지원하는 모델명 | Claude `sonnet`, Codex `gpt-5.6-sol` | 환경변수로 지정하면 provider별 기본 모델보다 우선한다. |
+| `AI_MODEL` | provider가 지원하는 모델명 | Claude `sonnet`, Codex `gpt-6.2-sol` | 환경변수로 지정하면 provider별 기본 모델보다 우선한다. |
 | `AI_EFFORT` | `low`, `medium`, `high`, `xhigh`, `max` | `low` | CLI에 전달하는 reasoning effort다. |
 | `AI_GENERATION_SCOPE` | `whole`, `project` | `whole` | 전체 1회 생성 또는 최상위 프로젝트별 순차 생성을 선택한다. |
 | `AI_GENERATION_METHOD` | `freeform`, `source_selection` | `freeform` | 문장 재작성 또는 원문 ID 선택 후 코드 렌더링. 잘못된 값은 호출 전에 차단한다. |
@@ -100,11 +100,11 @@ MEETING_DATE=2026-08-26 ./run-report-env.sh
 
 ### Codex
 
-명시적으로 선택하는 provider이며 2026-09-09 cron 실행에서도 사용되었다. `gpt-5.6-sol` 이외의 모델을 시험할 때는 `AI_MODEL`을 함께 지정한다.
+명시적으로 선택하는 provider이며 2026-09-09 cron 실행에서도 사용되었다. `gpt-6.2-sol` 이외의 모델을 시험할 때는 `AI_MODEL`을 함께 지정한다.
 
 ```bash
 MODE=generate AI_SUMMARIZE=1 \
-AI_PROVIDER=codex AI_MODEL=gpt-5.6-sol \
+AI_PROVIDER=codex AI_MODEL=gpt-6.2-sol \
 AI_GENERATION_SCOPE=whole REPORT_DEPTH=3 \
 MEETING_DATE=2026-08-26 ./run-report-env.sh
 ```
@@ -147,7 +147,7 @@ Codex 분할을 시험할 때는 provider와 모델만 바꾼다.
 
 ```bash
 MODE=generate AI_SUMMARIZE=1 \
-AI_PROVIDER=codex AI_MODEL=gpt-5.6-sol \
+AI_PROVIDER=codex AI_MODEL=gpt-6.2-sol \
 AI_GENERATION_SCOPE=project REPORT_DEPTH=3 \
 AI_EFFORT=medium AI_TIMEOUT_MS=900000 \
 MEETING_DATE=2026-08-26 ./run-report-env.sh
@@ -180,7 +180,7 @@ sealed snapshot -> source records -> one AI selection -> code renderer -> valida
 
 ```bash
 MODE=generate AI_SUMMARIZE=1 \
-AI_PROVIDER=codex AI_MODEL=gpt-5.6-sol \
+AI_PROVIDER=codex AI_MODEL=gpt-6.2-sol \
 AI_GENERATION_METHOD=source_selection AI_GENERATION_SCOPE=whole \
 SOURCE_SELECTION_FALLBACK=1 REPORT_DEPTH=3 \
 MEETING_DATE=2026-09-09 \
@@ -193,7 +193,8 @@ OUTPUT_DIR=/absolute/path/source-selection-pilot node index.js
 - 이 입력이 `AI_MAX_INPUT_CHARS`를 넘으면 `↳ 변경:` 줄을 더 빼고, 그래도 넘으면 `↳`로 시작하는 나머지 줄도 모두 뺀다. 항목 제목과 적용 조건은 항상 남긴다. 줄였을 때는 `[selection] AI 입력` 로그에 전후 길이를 남긴다. 뺀 줄도 원문 레코드와 완성된 보고서에는 그대로 남는다. 다 빼도 넘으면 `AI_INPUT_LIMIT`로 실패한다.
 - 팀 요약의 AI 입력에는 함께 고를 수 없는 항목을 `exclusiveGroups` 묶음으로 적고, 같은 묶음의 항목을 동시에 고르지 않게 한다. 원문 레코드에는 항목별 `conflictingIds`가 그대로 남고, 선택 검증도 이 값을 쓴다. render version 1~3으로 봉인한 기록의 입력에는 예전처럼 `conflictingIds`를 적는다.
 - 정상 AI 응답은 JSON만 허용한다. 존재하지 않는 ID, 다른 카테고리의 ID, 중복, 누락된 섹션, 추가 문장·필드는 거부한다.
-- depth 보고서의 AI 선택은 섹션마다 테마 1~4개, 섹션 전체로 항목 최대 9개다. 벗어나면 잘못된 선택으로 처리한다.
+- depth 보고서의 AI 선택은 섹션마다 테마 1~4개, 섹션 전체로 항목 최대 9개다. 벗어나거나 항목이 없는 테마가 있으면 잘못된 선택으로 처리한다.
+- 보고서 전체 항목 수는 depth 2가 16~24개, depth 3이 24~32개다. 모델이 상한을 한두 개 넘기는 일이 잦아 프롬프트에는 상한을 2개 낮춰 적고, 검사는 원래 상한으로 한다.
 - `LEADER_HIGHLIGHT`와 `LEADER_HIGHLIGHT_MAX`를 프롬프트 및 선택 검증에 적용한다. 강조가 꺼져 있거나 전체 선택의 강조 개수가 상한을 넘으면 잘못된 선택으로 처리한다. 상한 `0`은 기존 설정대로 무제한이다. 재검증·게시에서도 현재 강조 정책을 다시 검사한다.
 - 강조 대상 분야와 중요도는 `reportFilter.leaderHighlight.guidance`를 따른다. 안내가 비어 있으면 특정 분야로 제한하지 않고 주요 성과·이슈를 기본 기준으로 사용한다.
 - depth 보고서에서 AI가 잘못된 선택 JSON을 답하면 같은 provider·model에 같은 프롬프트로 한 번만 더 요청한다. 두 번째 요청이 실패하면 첫 답을 기준으로 fallback한다. 팀 요약과 `SOURCE_SELECTION_FALLBACK=0`에서는 다시 요청하지 않는다.
@@ -459,11 +460,14 @@ audience·강조 기준을 run·generation·prompt-input에 함께 결속한다.
 | `AI_PART_VALIDATION` | 프로젝트 파트가 사실 또는 section/source 계약을 위반 | 실패 파트 원문과 `state.json.partFailure.issues` 확인 |
 | `AI_TIMEOUT` | 단일 호출이 `AI_TIMEOUT_MS` 초과 | 실제 소요시간을 확인한 뒤 timeout을 명시적으로 조정 |
 | `AI_QUOTA` | provider 사용량 또는 quota 소진 | 기본 `run-weekly-pair-env.sh prepare`는 같은 pair 안에서 Codex 선택 호출만 Claude로 한 번 재시도한다. 잘못된 선택 JSON 때문에 다시 보낸 두 번째 요청에서 quota가 소진되면 Claude로 바꾸지 않고 첫 답을 기준으로 fallback한다. 명시적 `prepare codex`·`prepare claude`와 다른 실행은 자동 전환하지 않는다. |
+| `AI_MODEL_UNAVAILABLE` | 설정한 모델의 지원이 끝났거나 계정에서 쓸 수 없음 | `AI_QUOTA`와 같은 조건에서 Claude로 한 번 재시도한다. `cron.log`의 `[ai] cli error:` 줄에서 모델 이름을 확인하고 `run-report-env.sh`, `lib/config.js`, `index.js`, `repo-config.json`의 모델을 바꾼다. |
 | `AI_INPUT_LIMIT` | 호출 prompt가 문자 수 상한 초과. depth 보고서의 `source_selection`에서는 세부 설명 줄을 다 빼도 초과 | `project` 파일럿 또는 입력 중복 원인 검토 |
 | `WARNING` | advisory 이슈만 존재 | `publishable`과 warning 내용을 확인한 뒤 게시 여부 판단 |
 | `FAIL`/`ERROR` | blocking 검증 또는 실행 실패 | `MODE=update`를 실행하지 않음 |
 
-이 쿼터 재시도는 새 출력 디렉터리나 활성 포인터를 만들지 않는다. 같은 회의일의 기존 pair 디렉터리와 게시·Slack 영수증을 그대로 사용하므로 중복 준비 가드도 유지된다. 팀 자유 작성이 Codex 쿼터로 실패하면 같은 준비 실행에서 검증 가능한 원문 선택 요약으로 넘어가고, 그 선택 호출에만 Claude 재시도를 적용한다.
+준비 실패 알림은 AI 오류 뒤에 만든 대체 보고서가 검증에서 탈락하면 `depth3 source_selection_detail_missing (AI 오류: AI_MODEL_UNAVAILABLE)`처럼 두 코드를 함께 적는다. 고칠 원인은 뒤의 코드다.
+
+이 재시도는 새 출력 디렉터리나 활성 포인터를 만들지 않는다. 같은 회의일의 기존 pair 디렉터리와 게시·Slack 영수증을 그대로 사용하므로 중복 준비 가드도 유지된다. 팀 자유 작성이 Codex 쿼터나 모델 지원 종료로 실패하면 같은 준비 실행에서 검증 가능한 원문 선택 요약으로 넘어가고, 그 선택 호출에만 Claude 재시도를 적용한다.
 
 ## 동일 Snapshot 비교
 
@@ -484,7 +488,7 @@ node scripts/ai-provider-scope-spike.js \
   --snapshot /absolute/path/report-2026-08-26.snapshot.json \
   --meeting-date 2026-08-26 \
   --output-dir /absolute/path/out/spikes/project-only \
-  --only claude-sonnet-project,codex-gpt-5.6-sol-project \
+  --only claude-sonnet-project,codex-gpt-6.2-sol-project \
   --depth 3 --effort medium --timeout-ms 900000
 ```
 

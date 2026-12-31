@@ -77,7 +77,7 @@ case $_weekly_profile in
       export AI_MODEL=opus
     else
       export AI_PROVIDER=codex
-      export AI_MODEL=gpt-5.6-sol
+      export AI_MODEL=gpt-6.2-sol
     fi
     if [[ $_weekly_profile == prepare-auto ]]; then
       export AI_QUOTA_FALLBACK_PROVIDER=claude
@@ -217,7 +217,7 @@ notify_prepare_failed() {
     [[ -e "$dir/prepare-failed.notified" ]] && continue
     if ! detail=$(node -e '
       const j = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
-      console.log(`${j.meetingDate} ${j.failures.map((f) => `depth${f.depth} ${f.code}`).join(", ")}`);
+      console.log(`${j.meetingDate} ${j.failures.map((f) => `depth${f.depth} ${f.code}${f.aiCode ? ` (AI 오류: ${f.aiCode})` : ""}`).join(", ")}`);
     ' "$file" 2>/dev/null); then
       detail="${dir##*/} (prepare-failed.json 읽기 실패)"
     fi

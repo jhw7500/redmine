@@ -37,9 +37,9 @@ Optional env vars
 - `LEADER_HIGHLIGHT` (default: 0 — 팀장 회의 보고용 중요 항목 밑줄(`<u>`) 강조. 1=사용. repo-config.json `reportFilter.leaderHighlight.enabled`보다 우선)
 - `LEADER_HIGHLIGHT_MAX` (default: 0 = 무제한 — 밑줄 최대 줄 수. N>0이면 AI에 상한 지시. repo-config.json `reportFilter.leaderHighlight.maxLines`보다 우선)
 - `AI_SUMMARIZE` (`1`이면 generate 단계에서 AI 요약 사용. 미설정 시 원본 초안 사용)
-- `AI_PROVIDER` (`claude|codex`, default: `claude` — Codex는 품질 비교 후 선택하는 후보. 사용량이 바닥났을 때 다른 provider로 바꾸는 것은 `AI_QUOTA_FALLBACK_PROVIDER`를 지정한 `source_selection` 실행뿐)
+- `AI_PROVIDER` (`claude|codex`, default: `claude` — Codex는 품질 비교 후 선택하는 후보. 사용량이 바닥나거나 모델 지원이 끝났을 때 다른 provider로 바꾸는 것은 `AI_QUOTA_FALLBACK_PROVIDER`를 지정한 `source_selection` 실행뿐)
 - `AI_QUOTA_FALLBACK_PROVIDER` (`claude|codex`, default: 없음), `AI_QUOTA_FALLBACK_MODEL` (default: 그 provider의 기본 모델). provider를 적지 않은 `run-weekly-pair-env.sh prepare`는 `claude`·`opus`로 지정함
-- `AI_MODEL` (provider별 default: Claude `sonnet`, Codex `gpt-5.6-sol` — 주간보고 전용 모델. 사용자 전역 모델을 상속하지 않음)
+- `AI_MODEL` (provider별 default: Claude `sonnet`, Codex `gpt-6.2-sol` — 주간보고 전용 모델. 사용자 전역 모델을 상속하지 않음)
 - `AI_EFFORT` (default: `low`; `low|medium|high|xhigh|max`)
 - `AI_GENERATION_SCOPE` (`whole|project`, default: `whole` — `whole`은 전체 보고서 1회 호출, `project`는 내용이 있는 PIM/Wireless Lan/ETC를 순서대로 호출한 뒤 병합)
 - `CLAUDE_CLI` (default: `claude`)
@@ -223,7 +223,7 @@ OUTPUT_DIR/pairs/YYYY-MM-DD/
 ```bash
 rtk env MEETING_DATE=2026-09-16 ./run-weekly-pair-env.sh prepare
 # codex 가 쿼터에 걸리면 provider 를 인자로 바꾼다. 인자 생략 시 codex.
-# provider 를 고르면 모델은 따라 고정된다(codex→gpt-5.6-sol, claude→opus).
+# provider 를 고르면 모델은 따라 고정된다(codex→gpt-6.2-sol, claude→opus).
 # 상속된 AI_PROVIDER/AI_MODEL 은 어느 경우에도 무시된다.
 rtk env MEETING_DATE=2026-09-16 ./run-weekly-pair-env.sh prepare claude
 rtk env MEETING_DATE=2026-09-16 ./run-weekly-pair-env.sh preview

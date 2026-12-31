@@ -10,8 +10,8 @@ const DEFAULT_MATRIX = Object.freeze([
   { id: "claude-sonnet-project", provider: "claude", model: "sonnet", scope: "project" },
   { id: "claude-opus-whole", provider: "claude", model: "opus", scope: "whole" },
   { id: "claude-opus-project", provider: "claude", model: "opus", scope: "project" },
-  { id: "codex-gpt-5.6-sol-whole", provider: "codex", model: "gpt-5.6-sol", scope: "whole" },
-  { id: "codex-gpt-5.6-sol-project", provider: "codex", model: "gpt-5.6-sol", scope: "project" },
+  { id: "codex-gpt-6.2-sol-whole", provider: "codex", model: "gpt-6.2-sol", scope: "whole" },
+  { id: "codex-gpt-6.2-sol-project", provider: "codex", model: "gpt-6.2-sol", scope: "project" },
 ]);
 
 function buildComparisonMatrix() {
