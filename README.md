@@ -412,6 +412,7 @@ JSON/Markdown을 모두 유지한다.
 
 Mode boundaries
 - `collect`: Git/Notion/session을 조회하고 sealed snapshot만 저장. AI/Redmine 쓰기 없음.
+  전에 만든 Notion 페이지에 이번 구간에 추가한 글도 모은다. 제목 끝에 `(기존 페이지에 추가)`가 붙고, 발표노트 후보와 자료 링크 대상에서는 빠진다. 이 조회는 3분 안에서만 하며, 읽지 못한 페이지는 `skippedPageUpdates`에 남기고 snapshot은 그대로 sealed로 저장한다.
 - `generate`: 기존 sealed snapshot만 읽음. 수집하지 않고 AI 요약·사실 검증 후 depth 파일 저장. `AI_SUMMARIZE=1`이면 schema v2, `AI_SUMMARIZE=0`이면 기존 schema v1.
 - `revalidate`: 지정한 실패 schema v2 run의 working draft를 Claude 호출 없이 재검증. Redmine 쓰기 없음.
 - `update`: 수집/AI 호출 없음. snapshot과 depth 파일을 재검증한 후 Redmine 반영.
